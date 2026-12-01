@@ -26,6 +26,7 @@
   gatewayOpenMusicMaker:{name:"Music Maker",short:"Create your own songs",category:"Music",icon:"🎹",theme:"music",
    detail:"Minz Studio is a browser-based music maker with 92 synthesised instrument presets, a piano keyboard, multi-track beat sequencer, local projects and WAV export.",
    features:["92 playable instruments","Up to 12 tracks and 32 steps","Save projects and export WAV"]},
+  gatewayOpenEditor:{name:"Editor",short:"Style text and export images",category:"Creative",icon:"✏️",theme:"shapes",detail:"Write text, choose a font and colours, preview your design and export a clean PNG image directly in your browser.",features:["Live text preview","Fonts, sizes and colours","PNG image export"]},
   gatewayOpenMinzSign:{name:"Minz Apps",short:"Explore app downloads",category:"Apps",icon:"📱",theme:"apps",
    detail:"Browse Community Hub tools and downloadable app builds. Available formats and signing depend on each release.",
    features:["Browse apps","Available downloads","Build information"]},
@@ -177,7 +178,7 @@
   const card=node("article","store-card");
   meta.hubKey={
    gatewayOpenChat:"chats",gatewayOpenPython:"game-python-editor",gatewayOpenAI:"admin-ai",gatewayOpenShapes:"shapes-colours",gatewayOpenBubbleBuilder:"bubblebuilder",
-   gatewayOpenMinzify:"minzify",gatewayOpenMusicMaker:"music-maker",gatewayOpenMinzSign:"minz-apps",gatewayOpenInstaller:"app-installer",gatewayOpenUpdates:"update-centre",
+   gatewayOpenMinzify:"minzify",gatewayOpenMusicMaker:"music-maker",gatewayOpenEditor:"editor",gatewayOpenMinzSign:"minz-apps",gatewayOpenInstaller:"app-installer",gatewayOpenUpdates:"update-centre",
    gatewayOpenGames:"game-hub"
   }[option.id]||"";
   card.dataset.search=[meta.name,meta.short,meta.category,meta.detail].join(" ").toLowerCase();
@@ -201,6 +202,7 @@
   const list=document.querySelector("#gatewaySelection .gateway-options");
   if(!list||list.dataset.storeReady)return;list.dataset.storeReady="true";
   const original=[...list.children];
+  if(!original.some(el=>el.id==="gatewayOpenEditor")){const editor=node("a","gateway-option","Editor");editor.id="gatewayOpenEditor";editor.href="./editor.html";original.push(editor);}
   const gameButton=node("button","gateway-option","Open");gameButton.id="gatewayOpenGames";gameButton.type="button";
   gameButton.addEventListener("click",()=>{
    // Launch the Game Hub directly. Opening Chats first previously depended on
