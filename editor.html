@@ -15,6 +15,7 @@
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,sans-serif}main{max-width:1400px;margin:auto;padding:clamp(16px,3vw,40px)}header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:25px;flex-wrap:wrap}h1{font-size:29px;letter-spacing:-1px;margin:0}p{margin:0;color:var(--muted)}a{color:var(--accent)}.back{text-decoration:none;font-size:14px}.workspace{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:18px;align-items:start}.panel{border:1px solid var(--line);border-radius:18px;background:var(--panel);padding:20px;min-width:0}h2{font-size:17px;margin:0 0 16px}.field{display:grid;gap:6px;margin-bottom:15px}.field>label,.label{font-size:13px;font-weight:650;color:var(--muted)}textarea,select,input,button{font:inherit}textarea,select,input[type=number]{width:100%;border:1px solid var(--line);border-radius:9px;background:#0c1525;color:var(--ink);padding:10px}textarea{min-height:170px;resize:vertical;line-height:1.55;font-size:16px}select,input[type=number]{font-size:16px}input[type=range]{width:100%;accent-color:var(--accent)}input[type=color]{width:100%;height:45px;padding:4px;background:#0c1525;border:1px solid var(--line);border-radius:9px;cursor:pointer}.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}.checks{display:flex;gap:18px;flex-wrap:wrap;margin-bottom:16px}.checks label{display:flex;gap:7px;align-items:center}.checks input{accent-color:var(--accent)}button,.download{border:1px solid #576781;border-radius:10px;background:#22324b;color:var(--ink);padding:11px 15px;cursor:pointer;text-decoration:none;font-weight:700;display:inline-flex;justify-content:center;align-items:center;min-height:44px}button.primary{background:var(--accent);color:#141c38;border-color:var(--accent)}button:disabled{opacity:.5;cursor:default}.actions{display:flex;gap:10px;flex-wrap:wrap}.actions button{flex:1}.preview-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}.preview-top h2{margin:0}.preview-top span{font-size:12px;color:var(--muted)}.stage{background:#080e18;border:1px solid var(--line);border-radius:12px;padding:clamp(10px,2vw,22px);min-height:280px;display:grid;align-content:center;justify-items:center;overflow:auto}.checker{background-color:#fff;background-image:conic-gradient(#d6dbe4 25%,#fff 0 50%,#d6dbe4 0 75%,#fff 0);background-size:20px 20px;width:100%;max-width:1000px;line-height:0;box-shadow:0 12px 32px #0005}canvas{display:block;width:100%;height:auto}.note{font-size:12px;margin-top:15px}.status{min-height:1.5em;font-size:13px;margin-top:10px;color:var(--muted)}button:focus-visible,a:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}@media(max-width:680px){.workspace{grid-template-columns:1fr}.panel{padding:16px}.stage{min-height:180px}}
 
 .mode-switch{display:flex;gap:8px;margin-bottom:18px}.mode-switch button{flex:1}.mode-switch [aria-pressed="true"]{background:var(--accent);color:#141c38;border-color:var(--accent)}.advanced-tools{border:1px solid var(--line);border-radius:12px;padding:14px;margin:0 0 18px;background:#0f192b}.advanced-tools[hidden]{display:none}.advanced-tools h3{font-size:15px;margin:0 0 6px}.advanced-tools p{font-size:12px;margin-bottom:12px}.advanced-tools .actions button{font-size:13px;padding:9px}.selected-text{overflow-wrap:anywhere;padding:8px;background:#080e18;border-radius:8px;min-height:36px}.selected-text strong{color:var(--ink)}.advanced-tools .pair{align-items:end}.advanced-tools .field{margin-bottom:10px}.advanced-tools .checks{gap:10px}.advanced-tools select{min-width:0}.advanced-tools input[type=color]{height:42px}
+.font-search{width:100%;min-height:44px;border:1px solid var(--line);border-radius:9px;background:#0c1525;color:var(--ink);padding:10px;font-size:16px}.font-help{font-size:12px;color:var(--muted)}.font-search::placeholder{color:var(--muted)}
 </style>
 </head>
 <body>
@@ -25,9 +26,9 @@
 <h2 id="editHeading">Text &amp; style</h2>
 <div class="mode-switch" role="group" aria-label="Editor mode"><button id="simpleMode" type="button" aria-pressed="true">Simple</button><button id="advancedMode" type="button" aria-pressed="false">Advanced ✦</button></div>
 <div class="field"><label for="message">Your text</label><textarea id="message" maxlength="5000" placeholder="Type something…">Hello, world!</textarea></div>
-<section class="advanced-tools" id="advancedTools" hidden aria-labelledby="advancedHeading"><h3 id="advancedHeading">Format selected text</h3><p>Highlight words in the text box above, then choose a style and tap Apply.</p><p id="selectionInfo" class="selected-text" aria-live="polite">No text selected.</p><div class="pair"><div class="field"><label for="wordColor">Word colour</label><input id="wordColor" type="color" value="#ef4444"></div><div class="field"><label for="wordHighlight">Highlight</label><input id="wordHighlight" type="color" value="#fff176"></div></div><div class="checks"><label><input type="checkbox" id="useColor" checked> Colour</label><label><input type="checkbox" id="useHighlight"> Highlight</label></div><div class="field"><label for="wordFont">Selected font</label><select id="wordFont"><option value="">Keep existing</option><option value="Arial, sans-serif">Arial</option><option value="Georgia, serif">Georgia</option><option value="Courier New, monospace">Courier New</option><option value="Verdana, sans-serif">Verdana</option><option value="Impact, fantasy">Impact</option></select></div><div class="field"><label for="wordWeight">Weight</label><select id="wordWeight"><option value="">Keep existing</option><option value="700">Bold</option><option value="400">Normal</option></select></div><div class="field"><label for="wordDecoration">Underline</label><select id="wordDecoration"><option value="">Keep existing</option><option value="yes">Underline</option><option value="no">Remove underline</option></select></div><div class="actions"><button type="button" id="applyWords" class="primary" disabled>Apply</button><button type="button" id="clearWords" disabled>Clear style</button><button type="button" id="undoWords" disabled>Undo style</button></div><p id="formatStatus" class="status" role="status"></p></section>
-<div class="field"><label for="font">Font</label><select id="font"><option value="Arial, sans-serif">Arial</option><option value="system-ui, sans-serif">System</option><option value="Georgia, serif">Georgia</option><option value="Times New Roman, serif">Times New Roman</option><option value="Verdana, sans-serif">Verdana</option><option value="Courier New, monospace">Courier New</option><option value="Trebuchet MS, sans-serif">Trebuchet</option><option value="Impact, fantasy">Impact</option></select></div>
-<div class="field"><label for="size">Font size · <output id="sizeValue">48</output> px</label><input type="range" id="size" min="14" max="144" value="48"></div>
+<section class="advanced-tools" id="advancedTools" hidden aria-labelledby="advancedHeading"><h3 id="advancedHeading">Format selected text</h3><p>Highlight words in the text box above, then choose a style and tap Apply.</p><p id="selectionInfo" class="selected-text" aria-live="polite">No text selected.</p><div class="pair"><div class="field"><label for="wordColor">Word colour</label><input id="wordColor" type="color" value="#ef4444"></div><div class="field"><label for="wordHighlight">Highlight</label><input id="wordHighlight" type="color" value="#fff176"></div></div><div class="checks"><label><input type="checkbox" id="useColor" checked> Colour</label><label><input type="checkbox" id="useHighlight"> Highlight</label></div><div class="field"><label for="wordFont">Selected font</label><input type="search" class="font-search" id="wordFontSearch" aria-label="Search fonts for selected text" placeholder="Search Google Fonts…" autocomplete="off"><select id="wordFont"><option value="">Keep existing</option><option value="Arial, sans-serif">Arial</option><option value="Georgia, serif">Georgia</option><option value="Courier New, monospace">Courier New</option><option value="Verdana, sans-serif">Verdana</option><option value="Impact, fantasy">Impact</option></select></div><div class="field"><label for="wordWeight">Weight</label><select id="wordWeight"><option value="">Keep existing</option><option value="700">Bold</option><option value="400">Normal</option></select></div><div class="field"><label for="wordDecoration">Underline</label><select id="wordDecoration"><option value="">Keep existing</option><option value="yes">Underline</option><option value="no">Remove underline</option></select></div><div class="actions"><button type="button" id="applyWords" class="primary" disabled>Apply</button><button type="button" id="clearWords" disabled>Clear style</button><button type="button" id="undoWords" disabled>Undo style</button></div><p id="formatStatus" class="status" role="status"></p></section>
+<div class="field"><label for="font">Font</label><input type="search" class="font-search" id="fontSearch" aria-label="Search fonts for all text" placeholder="Search Google Fonts…" autocomplete="off"><select id="font"><option value="Arial, sans-serif">Arial</option><option value="system-ui, sans-serif">System</option><option value="Georgia, serif">Georgia</option><option value="Times New Roman, serif">Times New Roman</option><option value="Verdana, sans-serif">Verdana</option><option value="Courier New, monospace">Courier New</option><option value="Trebuchet MS, sans-serif">Trebuchet</option><option value="Impact, fantasy">Impact</option></select></div>
+<p class="font-help" id="fontCatalogStatus" role="status">Loading Google Fonts library…</p><div class="field"><label for="size">Font size · <output id="sizeValue">48</output> px</label><input type="range" id="size" min="14" max="144" value="48"></div>
 <div class="checks"><label><input type="checkbox" id="bold"> Bold</label><label><input type="checkbox" id="italic"> Italic</label></div>
 <div class="pair"><div class="field"><label for="color">Text colour</label><input type="color" id="color" value="#161d2c"></div><div class="field"><label for="background">Background</label><input type="color" id="background" value="#ffffff"></div></div>
 <div class="checks"><label><input type="checkbox" id="transparent"> Transparent background</label></div>
@@ -49,6 +50,71 @@ const controls=["message","font","size","bold","italic","color","background","tr
 const defaults={message:"Hello, world!",font:"Arial, sans-serif",size:"48",bold:false,italic:false,color:"#161d2c",background:"#ffffff",transparent:false,alignment:"left",width:"720",padding:"32"};
 let valid=false,advanced=false,previous=$("message").value,styles=Array(previous.length).fill(null),selection=[0,0],history=[];
 const message=$("message");
+const fontCatalog=new Map(),fontSheets=new Map();
+const builtInOptions=Object.fromEntries(["font","wordFont"].map(id=>[id,Array.from($(id).options).map(o=>[o.value,o.textContent])]));
+const fallbackFonts=["Roboto","Open Sans","Montserrat","Poppins","Lato","Inter","Oswald","Bebas Neue","Pacifico","Dancing Script","Caveat","Lilita One","Press Start 2P","Pixelify Sans","Orbitron","Anton","Bangers","Cinzel","Playfair Display","Nunito","Quicksand","Rubik","Comic Neue","Comfortaa","Lobster","Merriweather","Raleway","Outfit","Space Grotesk","Noto Sans","Noto Serif"];
+function registerFonts(items){
+ for(const f of items){if(typeof f.family!=="string"||!f.family.trim())continue;const family=f.family.trim(),generic=["serif","sans-serif","monospace","cursive","fantasy"].includes(f.category)?f.category:"sans-serif";const value=JSON.stringify(family)+", "+generic;
+ // Preserve existing selections when real metadata replaces the fallback.
+ const old=Array.from(fontCatalog.entries()).find(([,v])=>v.family===family);
+ if(old)fontCatalog.set(old[0],{...old[1],...f,family});
+ else fontCatalog.set(value,{...f,family});
+ }
+}
+registerFonts(fallbackFonts.map(family=>({family})));
+function populateFonts(id){
+ const select=$(id),selected=select.value,query=$(id+"Search").value.trim().toLowerCase(),fragment=document.createDocumentFragment();
+ const builtin=document.createElement("optgroup");builtin.label="Device fonts";
+ for(const [value,label] of builtInOptions[id]){if(!query||label.toLowerCase().includes(query)||value===selected||!value)builtin.append(new Option(label,value));}
+ fragment.append(builtin);
+ const google=document.createElement("optgroup");google.label="Google Fonts";
+ const entries=Array.from(fontCatalog.entries()).sort((a,b)=>a[1].family.localeCompare(b[1].family));
+ for(const [value,f] of entries){if(value===selected||!query||((f.family+" "+(f.category||"")).toLowerCase().includes(query)))google.append(new Option(f.family,value));}
+ if(google.children.length)fragment.append(google);
+ select.replaceChildren(fragment);select.value=selected;
+ if(select.selectedIndex<0)select.selectedIndex=0;
+}
+for(const id of ["font","wordFont"]){$(id+"Search").addEventListener("input",()=>populateFonts(id));populateFonts(id);}
+async function catalogRequest(url){
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
+ try{const response=await fetch(url,{signal:controller.signal});if(!response.ok)throw Error("Font catalogue unavailable");return await response.json();}finally{clearTimeout(timer);}
+}
+async function loadCatalog(){
+ let cached=false;
+ try{const data=JSON.parse(localStorage.getItem("editor-google-fonts-v1")||"null");if(Array.isArray(data)&&data.length>100){registerFonts(data);cached=true;for(const id of ["font","wordFont"])populateFonts(id);$("fontCatalogStatus").textContent=fontCatalog.size+" Google Fonts (cached).";}}catch{}
+ try{
+  let items;
+  try{items=await catalogRequest("https://api.fontsource.org/v1/fonts?type=google");if(!Array.isArray(items)||items.length<100)throw Error("Incomplete catalogue");}
+  catch{const data=await catalogRequest("https://raw.githubusercontent.com/fontsource/google-font-metadata/main/data/api-response.json");items=data.items;}
+  if(!Array.isArray(items)||items.length<100)throw Error("Incomplete catalogue");
+  const clean=items.filter(f=>f&&typeof f.family==="string").map(f=>({family:f.family,category:f.category,weights:f.weights||((f.variants||[]).map(v=>v==="regular"||v==="italic"?400:parseInt(v,10)).filter(Number.isFinite)),styles:f.styles||((f.variants||[]).some(v=>v.includes("italic"))?["normal","italic"]:["normal"])}));
+  registerFonts(clean);for(const id of ["font","wordFont"])populateFonts(id);
+  try{localStorage.setItem("editor-google-fonts-v1",JSON.stringify(clean));}catch{}
+  $("fontCatalogStatus").textContent=fontCatalog.size+" Google Fonts · search by name or category.";
+ }catch{$("fontCatalogStatus").textContent=cached?"Using cached Google Fonts; live catalogue unavailable.":"Full catalogue unavailable; popular fonts are still listed. Refresh to retry.";}
+}
+loadCatalog();
+function timeout(p,ms){let timer;return Promise.race([p,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error("Font loading timed out")),ms);})]).finally(()=>clearTimeout(timer));}
+function fontSheet(value,weight,italic){
+ const f=fontCatalog.get(value);if(!f)return Promise.resolve();
+ const weights=Array.isArray(f.weights)&&f.weights.length?f.weights:[400],actual=weights.reduce((a,b)=>Math.abs(b-weight)<Math.abs(a-weight)?b:a);
+ const italicAvailable=Array.isArray(f.styles)&&f.styles.includes("italic"),normalAvailable=!Array.isArray(f.styles)||f.styles.includes("normal");
+ const variant=(italic&&italicAvailable||!normalAvailable&&italicAvailable?"italic":"normal"),key=f.family+"|"+actual+"|"+variant;
+ if(fontSheets.has(key))return fontSheets.get(key);
+ const link=document.createElement("link");link.rel="stylesheet";
+ const family=encodeURIComponent(f.family).replace(/%20/g,"+");
+ link.href="https://fonts.googleapis.com/css2?family="+family+(variant==="italic"?":ital,wght@1,":":wght@")+actual+"&display=swap";
+ const ready=timeout(new Promise((resolve,reject)=>{link.onload=resolve;link.onerror=()=>reject(Error("Could not load "+f.family));document.head.append(link);}),15000).catch(e=>{link.remove();fontSheets.delete(key);throw e;});
+ fontSheets.set(key,ready);return ready;
+}
+async function prepareFonts(){
+ const baseWeight=$("bold").checked?700:400,italic=$("italic").checked,baseFont=$("font").value,groups=new Map();
+ function add(font,weight,ch){if(!fontCatalog.has(font))return;const key=JSON.stringify([font,weight]);groups.set(key,(groups.get(key)||"")+ch);}
+ const value=message.value||"A";
+ let offset=0;for(const ch of Array.from(value)){const st=advanced?styles[offset]:null;add(st?.font||baseFont,Number(st?.weight||baseWeight),ch);offset+=ch.length;}
+ await Promise.all(Array.from(groups.entries()).map(async ([key,sample])=>{const [font,weight]=JSON.parse(key);await fontSheet(font,weight,italic);await timeout(document.fonts.load((italic?"italic ":"")+weight+" 48px "+font,sample),15000);}));
+}
+
 function updateSelection(){
  const a=message.selectionStart,b=message.selectionEnd;
  if(document.activeElement===message||a!==b){selection=[a,b];}
@@ -135,17 +201,27 @@ function draw(){
  if(advanced)paintAdvanced(lines,width,pad,step,size);else lines.forEach((line,i)=>ctx.fillText(line,x,pad+i*step));
  $("dimensions").textContent=width+" × "+height+" px";
 }
-let frame=0;function schedule(){cancelAnimationFrame(frame);frame=requestAnimationFrame(draw);}
+let frame=0,revision=0,renderPromise=Promise.resolve(false);
+function schedule(){
+ const ticket=++revision;cancelAnimationFrame(frame);
+ $("export").disabled=$("exportTop").disabled=true;
+ $("status").textContent="Updating preview…";
+ renderPromise=(async()=>{
+  try{await prepareFonts();if(ticket!==revision)return false;draw();return valid;}
+  catch(e){if(ticket===revision){valid=false;$("export").disabled=$("exportTop").disabled=true;$("status").textContent="Font could not load. Choose another font or change a setting to retry.";}return false;}
+ })();
+ return renderPromise;
+}
  controls.forEach(id=>{$(id).addEventListener("input",schedule);$(id).addEventListener("change",schedule);});
- $("reset").addEventListener("click",()=>{for(const [id,v] of Object.entries(defaults)){if(typeof v==="boolean")$(id).checked=v;else $(id).value=v;}previous=message.value;styles=Array(previous.length).fill(null);selection=[0,0];history=[];message.setSelectionRange(0,0);$("formatStatus").textContent="";updateSelection();draw();});
+ $("reset").addEventListener("click",()=>{for(const [id,v] of Object.entries(defaults)){if(typeof v==="boolean")$(id).checked=v;else $(id).value=v;}previous=message.value;styles=Array(previous.length).fill(null);selection=[0,0];history=[];message.setSelectionRange(0,0);$("formatStatus").textContent="";for(const id of ["font","wordFont"]){$(id+"Search").value="";populateFonts(id);}updateSelection();schedule();});
  async function save(){
-  draw();if(!valid)return;
+  const ticket=revision;if(!await renderPromise||ticket!==revision||!valid)return;
   try{
    const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error("Image export failed")),"image/png"));
    const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="editor-"+Date.now()+".png";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);$("status").textContent="PNG exported. Check your Downloads or Files app.";
   }catch(e){$("status").textContent="Could not export the image. Please try again.";}
  }
- $("export").addEventListener("click",save);$("exportTop").addEventListener("click",save);draw();
+ $("export").addEventListener("click",save);$("exportTop").addEventListener("click",save);schedule();
 })();
 </script>
 </body></html>
