@@ -13,6 +13,8 @@
 <style>
 :root{color-scheme:dark;--bg:#0b1220;--panel:#141e30;--line:#303d53;--ink:#f5f7fc;--muted:#a9b6ca;--accent:#a9b5ff}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,sans-serif}main{max-width:1400px;margin:auto;padding:clamp(16px,3vw,40px)}header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:25px;flex-wrap:wrap}h1{font-size:29px;letter-spacing:-1px;margin:0}p{margin:0;color:var(--muted)}a{color:var(--accent)}.back{text-decoration:none;font-size:14px}.workspace{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:18px;align-items:start}.panel{border:1px solid var(--line);border-radius:18px;background:var(--panel);padding:20px;min-width:0}h2{font-size:17px;margin:0 0 16px}.field{display:grid;gap:6px;margin-bottom:15px}.field>label,.label{font-size:13px;font-weight:650;color:var(--muted)}textarea,select,input,button{font:inherit}textarea,select,input[type=number]{width:100%;border:1px solid var(--line);border-radius:9px;background:#0c1525;color:var(--ink);padding:10px}textarea{min-height:170px;resize:vertical;line-height:1.55;font-size:16px}select,input[type=number]{font-size:16px}input[type=range]{width:100%;accent-color:var(--accent)}input[type=color]{width:100%;height:45px;padding:4px;background:#0c1525;border:1px solid var(--line);border-radius:9px;cursor:pointer}.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}.checks{display:flex;gap:18px;flex-wrap:wrap;margin-bottom:16px}.checks label{display:flex;gap:7px;align-items:center}.checks input{accent-color:var(--accent)}button,.download{border:1px solid #576781;border-radius:10px;background:#22324b;color:var(--ink);padding:11px 15px;cursor:pointer;text-decoration:none;font-weight:700;display:inline-flex;justify-content:center;align-items:center;min-height:44px}button.primary{background:var(--accent);color:#141c38;border-color:var(--accent)}button:disabled{opacity:.5;cursor:default}.actions{display:flex;gap:10px;flex-wrap:wrap}.actions button{flex:1}.preview-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}.preview-top h2{margin:0}.preview-top span{font-size:12px;color:var(--muted)}.stage{background:#080e18;border:1px solid var(--line);border-radius:12px;padding:clamp(10px,2vw,22px);min-height:280px;display:grid;align-content:center;justify-items:center;overflow:auto}.checker{background-color:#fff;background-image:conic-gradient(#d6dbe4 25%,#fff 0 50%,#d6dbe4 0 75%,#fff 0);background-size:20px 20px;width:100%;max-width:1000px;line-height:0;box-shadow:0 12px 32px #0005}canvas{display:block;width:100%;height:auto}.note{font-size:12px;margin-top:15px}.status{min-height:1.5em;font-size:13px;margin-top:10px;color:var(--muted)}button:focus-visible,a:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}@media(max-width:680px){.workspace{grid-template-columns:1fr}.panel{padding:16px}.stage{min-height:180px}}
+
+.mode-switch{display:flex;gap:8px;margin-bottom:18px}.mode-switch button{flex:1}.mode-switch [aria-pressed="true"]{background:var(--accent);color:#141c38;border-color:var(--accent)}.advanced-tools{border:1px solid var(--line);border-radius:12px;padding:14px;margin:0 0 18px;background:#0f192b}.advanced-tools[hidden]{display:none}.advanced-tools h3{font-size:15px;margin:0 0 6px}.advanced-tools p{font-size:12px;margin-bottom:12px}.advanced-tools .actions button{font-size:13px;padding:9px}.selected-text{overflow-wrap:anywhere;padding:8px;background:#080e18;border-radius:8px;min-height:36px}.selected-text strong{color:var(--ink)}.advanced-tools .pair{align-items:end}.advanced-tools .field{margin-bottom:10px}.advanced-tools .checks{gap:10px}.advanced-tools select{min-width:0}.advanced-tools input[type=color]{height:42px}
 </style>
 </head>
 <body>
@@ -21,7 +23,9 @@
 <div class="workspace">
 <section class="panel" aria-labelledby="editHeading">
 <h2 id="editHeading">Text &amp; style</h2>
+<div class="mode-switch" role="group" aria-label="Editor mode"><button id="simpleMode" type="button" aria-pressed="true">Simple</button><button id="advancedMode" type="button" aria-pressed="false">Advanced ✦</button></div>
 <div class="field"><label for="message">Your text</label><textarea id="message" maxlength="5000" placeholder="Type something…">Hello, world!</textarea></div>
+<section class="advanced-tools" id="advancedTools" hidden aria-labelledby="advancedHeading"><h3 id="advancedHeading">Format selected text</h3><p>Highlight words in the text box above, then choose a style and tap Apply.</p><p id="selectionInfo" class="selected-text" aria-live="polite">No text selected.</p><div class="pair"><div class="field"><label for="wordColor">Word colour</label><input id="wordColor" type="color" value="#ef4444"></div><div class="field"><label for="wordHighlight">Highlight</label><input id="wordHighlight" type="color" value="#fff176"></div></div><div class="checks"><label><input type="checkbox" id="useColor" checked> Colour</label><label><input type="checkbox" id="useHighlight"> Highlight</label></div><div class="field"><label for="wordFont">Selected font</label><select id="wordFont"><option value="">Keep existing</option><option value="Arial, sans-serif">Arial</option><option value="Georgia, serif">Georgia</option><option value="Courier New, monospace">Courier New</option><option value="Verdana, sans-serif">Verdana</option><option value="Impact, fantasy">Impact</option></select></div><div class="field"><label for="wordWeight">Weight</label><select id="wordWeight"><option value="">Keep existing</option><option value="700">Bold</option><option value="400">Normal</option></select></div><div class="field"><label for="wordDecoration">Underline</label><select id="wordDecoration"><option value="">Keep existing</option><option value="yes">Underline</option><option value="no">Remove underline</option></select></div><div class="actions"><button type="button" id="applyWords" class="primary" disabled>Apply</button><button type="button" id="clearWords" disabled>Clear style</button><button type="button" id="undoWords" disabled>Undo style</button></div><p id="formatStatus" class="status" role="status"></p></section>
 <div class="field"><label for="font">Font</label><select id="font"><option value="Arial, sans-serif">Arial</option><option value="system-ui, sans-serif">System</option><option value="Georgia, serif">Georgia</option><option value="Times New Roman, serif">Times New Roman</option><option value="Verdana, sans-serif">Verdana</option><option value="Courier New, monospace">Courier New</option><option value="Trebuchet MS, sans-serif">Trebuchet</option><option value="Impact, fantasy">Impact</option></select></div>
 <div class="field"><label for="size">Font size · <output id="sizeValue">48</output> px</label><input type="range" id="size" min="14" max="144" value="48"></div>
 <div class="checks"><label><input type="checkbox" id="bold"> Bold</label><label><input type="checkbox" id="italic"> Italic</label></div>
@@ -43,7 +47,61 @@
 const $=id=>document.getElementById(id),canvas=$("preview"),ctx=canvas.getContext("2d");
 const controls=["message","font","size","bold","italic","color","background","transparent","alignment","width","padding"];
 const defaults={message:"Hello, world!",font:"Arial, sans-serif",size:"48",bold:false,italic:false,color:"#161d2c",background:"#ffffff",transparent:false,alignment:"left",width:"720",padding:"32"};
-let valid=false;
+let valid=false,advanced=false,previous=$("message").value,styles=Array(previous.length).fill(null),selection=[0,0],history=[];
+const message=$("message");
+function updateSelection(){
+ const a=message.selectionStart,b=message.selectionEnd;
+ if(document.activeElement===message||a!==b){selection=[a,b];}
+ const selected=message.value.slice(...selection);
+ $("selectionInfo").textContent=selected?"Selected: "+selected.slice(0,100)+(selected.length>100?"…":""):"No text selected.";
+ $("applyWords").disabled=$("clearWords").disabled=!selected;
+ $("undoWords").disabled=!history.length;
+}
+function remember(){history.push(styles.slice());if(history.length>30)history.shift();}
+function editStyles(){
+ const next=message.value;let start=0,end=0;
+ while(start<previous.length&&start<next.length&&previous[start]===next[start])start++;
+ while(end<previous.length-start&&end<next.length-start&&previous[previous.length-1-end]===next[next.length-1-end])end++;
+ styles=styles.slice(0,start).concat(Array(next.length-start-end).fill(null),styles.slice(previous.length-end));
+ previous=next;history=[];selection=[message.selectionStart,message.selectionEnd];updateSelection();
+}
+message.addEventListener("input",editStyles);
+for(const event of ["select","keyup","pointerup","touchend","focus"])message.addEventListener(event,updateSelection);
+document.addEventListener("selectionchange",()=>{if(document.activeElement===message)updateSelection();});
+function mode(value){advanced=value;$("advancedTools").hidden=!value;$("simpleMode").setAttribute("aria-pressed",String(!value));$("advancedMode").setAttribute("aria-pressed",String(value));updateSelection();schedule();}
+$("simpleMode").addEventListener("click",()=>mode(false));$("advancedMode").addEventListener("click",()=>mode(true));
+$("applyWords").addEventListener("click",()=>{const [a,b]=selection;if(a===b)return;const patch={};if($("useColor").checked)patch.color=$("wordColor").value;if($("useHighlight").checked)patch.highlight=$("wordHighlight").value;if($("wordFont").value)patch.font=$("wordFont").value;if($("wordWeight").value)patch.weight=$("wordWeight").value;if($("wordDecoration").value)patch.underline=$("wordDecoration").value==="yes";if(!Object.keys(patch).length){$("formatStatus").textContent="Choose a formatting option first.";return;}remember();for(let i=a;i<b;i++)styles[i]={...styles[i],...patch};$("formatStatus").textContent="Style applied to selected text.";updateSelection();schedule();});
+$("clearWords").addEventListener("click",()=>{const [a,b]=selection;if(a===b)return;remember();for(let i=a;i<b;i++)styles[i]=null;$("formatStatus").textContent="Selected formatting cleared.";updateSelection();schedule();});
+$("undoWords").addEventListener("click",()=>{if(!history.length)return;styles=history.pop();$("formatStatus").textContent="Formatting undone.";updateSelection();schedule();});
+function advancedLines(size,maxWidth){
+ const result=[];let line=[],lineWidth=0;
+ const base={color:$("color").value,font:$("font").value,weight:$("bold").checked?"700":"400",underline:false,highlight:null};
+ function glyphFont(st){return ($("italic").checked?"italic ":"")+st.weight+" "+size+"px "+st.font;}
+ function flush(){result.push({runs:line,width:lineWidth});line=[];lineWidth=0;}
+ function add(item){
+  const last=line[line.length-1];const key=JSON.stringify(item.st);
+  if(last&&last.key===key){ctx.font=glyphFont(item.st);const merged=last.text+item.text;const w=ctx.measureText(merged).width;lineWidth+=w-last.width;last.text=merged;last.width=w;}
+  else{line.push({...item,key});lineWidth+=item.width;}
+ }
+ let offset=0;
+ for(const token of message.value.match(/\n|[^\S\n]+|[^\s]+/gu)||[]){
+  if(token==="\n"){flush();offset++;continue;}
+  const glyphs=[];let tokenWidth=0;
+  for(const ch of Array.from(token)){const st={...base,...styles[offset]};ctx.font=glyphFont(st);const width=ctx.measureText(ch).width;glyphs.push({text:ch,st,width});tokenWidth+=width;offset+=ch.length;}
+  if(line.length&&lineWidth+tokenWidth>maxWidth&&!/^\s+$/.test(token))flush();
+  for(const g of glyphs){if(line.length&&lineWidth+g.width>maxWidth)flush();if(!line.length&&/^\s$/.test(g.text))continue;add(g);}
+ }
+ flush();return result;
+}
+function paintAdvanced(lines,width,pad,step,size){
+ for(let i=0;i<lines.length;i++){
+  const line=lines[i];let x=$("alignment").value==="center"?(width-line.width)/2:$("alignment").value==="right"?width-pad-line.width:pad;const y=pad+i*step;
+  for(const run of line.runs){const st=run.st;ctx.font=($("italic").checked?"italic ":"")+st.weight+" "+size+"px "+st.font;ctx.textAlign="left";ctx.textBaseline="top";
+   if(st.highlight){ctx.fillStyle=st.highlight;ctx.fillRect(x,y,run.width,step);}
+   ctx.fillStyle=st.color;ctx.fillText(run.text,x,y);if(st.underline)ctx.fillRect(x,y+size*1.05,run.width,Math.max(1,size/18));x+=run.width;
+  }
+ }
+}
 function wrap(text,maxWidth){
  const result=[];
  for(const paragraph of text.split("\n")){
@@ -63,7 +121,7 @@ function draw(){
  $("sizeValue").textContent=size;$("paddingValue").textContent=pad;$("background").disabled=$("transparent").checked;
  const font=($("italic").checked?"italic ":"")+($("bold").checked?"700 ":"400 ")+size+"px "+$("font").value;
  ctx.font=font;
- const lines=wrap($("message").value.replace(/\r\n?/g,"\n"),width-pad*2);
+ const lines=advanced?advancedLines(size,width-pad*2):wrap($("message").value.replace(/\r\n?/g,"\n"),width-pad*2);
  const step=Math.ceil(size*1.35),height=Math.max(96,pad*2+lines.length*step);
  valid=height<=4096;
  $("export").disabled=$("exportTop").disabled=!valid;
@@ -74,12 +132,12 @@ function draw(){
  if(!$("transparent").checked){ctx.fillStyle=$("background").value;ctx.fillRect(0,0,width,height);}
  ctx.font=font;ctx.fillStyle=$("color").value;ctx.textBaseline="top";ctx.textAlign=$("alignment").value;
  const x=ctx.textAlign==="center"?width/2:ctx.textAlign==="right"?width-pad:pad;
- lines.forEach((line,i)=>ctx.fillText(line,x,pad+i*step));
+ if(advanced)paintAdvanced(lines,width,pad,step,size);else lines.forEach((line,i)=>ctx.fillText(line,x,pad+i*step));
  $("dimensions").textContent=width+" × "+height+" px";
 }
 let frame=0;function schedule(){cancelAnimationFrame(frame);frame=requestAnimationFrame(draw);}
  controls.forEach(id=>{$(id).addEventListener("input",schedule);$(id).addEventListener("change",schedule);});
- $("reset").addEventListener("click",()=>{for(const [id,v] of Object.entries(defaults)){if(typeof v==="boolean")$(id).checked=v;else $(id).value=v;}draw();});
+ $("reset").addEventListener("click",()=>{for(const [id,v] of Object.entries(defaults)){if(typeof v==="boolean")$(id).checked=v;else $(id).value=v;}previous=message.value;styles=Array(previous.length).fill(null);selection=[0,0];history=[];message.setSelectionRange(0,0);$("formatStatus").textContent="";updateSelection();draw();});
  async function save(){
   draw();if(!valid)return;
   try{
