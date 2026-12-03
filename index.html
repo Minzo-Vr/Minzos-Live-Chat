@@ -1019,18 +1019,33 @@ button.gateway-option:hover,button.gateway-option:focus-visible{background:#6477
  #communityGameHub .game-note{font-size:10px;padding:5px 10px}
  #communityGameHub #gameHubVersion{padding:5px 10px!important}
 }
+/* Announcements is a separate view within the existing role sidebar. */
+#gatewayLoading .gateway-loading-bar{width:min(260px,80vw);max-width:260px;height:9px}
+#gatewayLoading .gateway-spinner{display:none}
+#gatewayAnnouncementsPane[hidden]{display:none!important}
+#gatewayAnnouncementsPane{width:100%;max-width:900px;margin:0 auto 24px;text-align:left;min-width:0}
+.gateway-announcement-header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.gateway-announcement-header h2{margin:0 0 5px;font-size:25px;color:#fff}
+.gateway-announcement-header p{color:#becbec;font-size:13px;margin:0}
+#gatewayAnnouncementsBack{border:1px solid #ffffff50;background:#ffffff16;color:white;border-radius:10px;padding:9px 14px;cursor:pointer;font:inherit}
+#gatewayAnnouncementsFeed{display:grid;gap:12px;min-width:0;overflow-wrap:anywhere}
+#gatewayAnnouncementsFeed .release-card{background:#16223f;color:#eaf0ff;border:1px solid #657ba8;border-radius:14px;padding:16px;margin:0}
+#gatewayAnnouncementsFeed .release-card *{color:inherit}
+#gatewaySelection.gateway-announcements-view .gateway-options,#gatewaySelection.gateway-announcements-view .gateway-store-toolbar,#gatewaySelection.gateway-announcements-view #gatewayStoreEmpty,#gatewaySelection.gateway-announcements-view #gatewayRoleFilter,#gatewaySelection.gateway-announcements-view .gateway-main>.gateway-subtitle{display:none!important}
+#gatewayAnnouncementsTab.announcements-unread::after{right:7px;top:7px}
 </style>
 </head>
 <body>
 <div id="interfaceGateway" role="dialog" aria-modal="true" aria-label="Community Chat startup">
  <div class="gateway-panel" id="gatewayLoading" aria-live="polite">
   <h1 class="gateway-brand">Game Hub</h1><p class="gateway-subtitle">Loading Game Hub…</p>
-  <div class="gateway-spinner" aria-hidden="true"></div><div class="gateway-loading-bar" aria-hidden="true"></div>
+  <div class="gateway-spinner" aria-hidden="true"></div><div class="gateway-loading-bar" role="progressbar" aria-label="Loading Community Hub"></div><button type="button" id="gatewayStartupRetry" class="gateway-back" hidden>Retry connection</button>
  </div>
  <div class="gateway-panel" id="gatewaySelection" hidden>
   <aside class="gateway-sidebar is-collapsed" id="gatewayRoleSidebar" aria-label="Roles and access">
    <div class="gateway-sidebar-top"><strong class="gateway-sidebar-title">Roles &amp; Access</strong><button type="button" id="gatewayToggleSidebar" aria-expanded="false" aria-label="Expand roles sidebar" title="Open Roles & Access">☰</button></div>
    <div class="gateway-sidebar-content">
+    <button type="button" class="gateway-role" id="gatewayAnnouncementsTab" aria-pressed="false" aria-controls="gatewayAnnouncementsPane">📢 Announcements</button>
     <p class="gateway-role-note">Select a role to preview its interface access.</p>
     <button type="button" class="gateway-role" data-role="all" aria-pressed="true">🌐 All interfaces</button>
     <button type="button" class="gateway-role" data-role="member" aria-pressed="false">👤 Member</button>
@@ -1052,6 +1067,7 @@ button.gateway-option:hover,button.gateway-option:focus-visible{background:#6477
    <h1 class="gateway-brand">Game Hub</h1>
    <p class="gateway-subtitle">Choose where you want to go</p>
    <p class="gateway-role-filter" id="gatewayRoleFilter">Showing: All interfaces</p>
+   <section id="gatewayAnnouncementsPane" hidden aria-labelledby="gatewayAnnouncementsHeading"><div class="gateway-announcement-header"><div><h2 id="gatewayAnnouncementsHeading" tabindex="-1">📢 Announcements</h2><p>Official updates and release notes from Community Hub.</p></div><button type="button" id="gatewayAnnouncementsBack">← Apps</button></div><div id="gatewayAnnouncementsFeed" aria-live="polite"><p>Loading announcements…</p></div></section>
    <div class="gateway-options" tabindex="0" aria-label="Scroll through interfaces">
     <button class="gateway-option" type="button" id="gatewayOpenChat"><span class="gateway-icon">💬</span><span>Chats<small>Enter Community Chat</small></span></button>
     <button class="gateway-option" type="button" id="gatewayOpenAI"><span class="gateway-icon">🤖</span><span>AI (Admin Only)<small>Ask AI questions or import a conversation</small></span></button>
@@ -1092,7 +1108,9 @@ button.gateway-option:hover,button.gateway-option:focus-visible{background:#6477
  const loading=document.getElementById("gatewayLoading");
  const selection=document.getElementById("gatewaySelection");
  if(!gateway||!loading||!selection)return;
+ document.getElementById("gatewayStartupRetry").addEventListener("click",()=>location.reload());
  function show(){
+  if(!window.__hubAccessStartupComplete)return;
   let entered=false;
   try{entered=sessionStorage.getItem("communityChatEntered")==="yes";}catch(e){console.warn("Hub session storage unavailable",e);}
   const forced=new URLSearchParams(location.search).get("interface")==="selection";
@@ -1102,8 +1120,10 @@ button.gateway-option:hover,button.gateway-option:focus-visible{background:#6477
   if(entered){gateway.hidden=true;}else{gateway.hidden=false;gateway.classList.remove("gateway-hidden");gateway.removeAttribute("aria-hidden");}
  }
  // This recovery does not depend on load/DOMContentLoaded events or external resources.
- setTimeout(show,1100);
- setTimeout(()=>{if(!gateway.hidden&&!loading.hidden)show();},3500);
+ window.addEventListener("community-hub-access-startup-complete",show,{once:true});
+ if(window.__hubAccessStartupComplete)show();
+ setTimeout(()=>{if(!window.__hubAccessStartupComplete){loading.querySelector(".gateway-subtitle").textContent="Still connecting to Community Hub…";}},8000);
+ setTimeout(()=>{if(!window.__hubAccessStartupComplete){loading.querySelector(".gateway-subtitle").textContent="Connection is taking longer than expected. Try refreshing.";document.getElementById("gatewayStartupRetry").hidden=false;}},20000);
 })();
 </script>
 <div id="adminAiOverlay" hidden style="position:fixed;inset:0;z-index:2147483001;background:#101528ef;color:white;display:flex;align-items:center;justify-content:center;padding:12px">
@@ -1211,7 +1231,7 @@ document.addEventListener("click",function(event){
  const loading=document.getElementById("gatewayLoading");
  const selection=document.getElementById("gatewaySelection");
  const open=document.getElementById("gatewayOpenChat");
- const reveal=()=>{if(new URLSearchParams(location.search).get("interface")==="selection"){sessionStorage.removeItem("communityChatEntered");history.replaceState(null,"",location.pathname);}if(sessionStorage.getItem("communityChatEntered")==="yes"){gateway.hidden=true;return;}loading.hidden=true;loading.style.display="none";selection.hidden=false;open.focus()};
+ const reveal=()=>{if(!window.__hubAccessStartupComplete)return;if(new URLSearchParams(location.search).get("interface")==="selection"){sessionStorage.removeItem("communityChatEntered");history.replaceState(null,"",location.pathname);}if(sessionStorage.getItem("communityChatEntered")==="yes"){gateway.hidden=true;return;}loading.hidden=true;loading.style.display="none";selection.hidden=false;open.focus()};
  const start=Date.now();
  let revealed=false;
  const ready=()=>{if(revealed)return;revealed=true;setTimeout(reveal,Math.max(0,900-(Date.now()-start)));};
@@ -1219,12 +1239,18 @@ document.addEventListener("click",function(event){
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",ready,{once:true});else ready();
  window.addEventListener("load",ready,{once:true});
  setTimeout(ready,2500);
+ window.addEventListener("community-hub-access-startup-complete",reveal,{once:true});
+ if(window.__hubAccessStartupComplete)ready();
  const sidebar=document.getElementById("gatewayRoleSidebar");
  const toggle=document.getElementById("gatewayToggleSidebar");
  toggle.addEventListener("click",()=>{const collapsed=sidebar.classList.toggle("is-collapsed");toggle.setAttribute("aria-expanded",String(!collapsed));toggle.setAttribute("aria-label",collapsed?"Expand roles sidebar":"Collapse roles sidebar");});
+ const announcementsTab=document.getElementById("gatewayAnnouncementsTab"),announcementsPane=document.getElementById("gatewayAnnouncementsPane");
+ function selectAnnouncements(value){selection.classList.toggle("gateway-announcements-view",value);announcementsPane.hidden=!value;announcementsTab.setAttribute("aria-pressed",String(value));if(value){sidebar.querySelectorAll("[data-role]").forEach(item=>item.setAttribute("aria-pressed","false"));window.dispatchEvent(new Event("community-gateway-announcements-open"));document.getElementById("gatewayAnnouncementsHeading").focus();}else if(!sidebar.querySelector("[data-role][aria-pressed=true]"))sidebar.querySelector("[data-role=all]")?.setAttribute("aria-pressed","true");}
+ announcementsTab.addEventListener("click",()=>selectAnnouncements(true));
+ document.getElementById("gatewayAnnouncementsBack").addEventListener("click",()=>{selectAnnouncements(false);announcementsTab.focus();});
  const roleNames={all:"All interfaces",member:"Member",plus:"MIP",moderator:"Moderator",testsubject:"Test Subject",admin:"Admin"};
  sidebar.querySelectorAll("[data-role]").forEach(button=>button.addEventListener("click",()=>{
-  sidebar.querySelectorAll("[data-role]").forEach(item=>item.setAttribute("aria-pressed",String(item===button)));
+  selectAnnouncements(false);sidebar.querySelectorAll("[data-role]").forEach(item=>item.setAttribute("aria-pressed",String(item===button)));
   document.getElementById("gatewayRoleFilter").textContent="Previewing: "+roleNames[button.dataset.role]+" (access settings coming soon)";
  }));
 
@@ -3103,7 +3129,9 @@ try{
       $("doNotDisturb").setAttribute("aria-pressed",String(noticePrefs.dnd));
       $("doNotDisturb").textContent=noticePrefs.dnd?"🌙 Do Not Disturb: On":"🌙 Do Not Disturb: Off";
       announcementsToggle.hidden=!noticePrefs.showButton;
-      announcementsToggle.classList.toggle("announcements-unread",noticePrefs.showDot&&localStorage.getItem(seenKey)!==latestPublishedVersion());
+      const unread=noticePrefs.showDot&&localStorage.getItem(seenKey)!==latestPublishedVersion();
+      announcementsToggle.classList.toggle("announcements-unread",unread);
+      $("gatewayAnnouncementsTab")?.classList.toggle("announcements-unread",unread);
     }
     for(const [id,key] of [["showAnnouncementDot","showDot"],["showAnnouncementButton","showButton"],["enableChatNotifications","notifications"]]){
       $(id).addEventListener("change",e=>{
@@ -3218,6 +3246,8 @@ try{
         versions.add(release.version);
         list.append(releaseCard(release));
       }
+      const gatewayFeed=$("gatewayAnnouncementsFeed");if(gatewayFeed)gatewayFeed.replaceChildren(...Array.from(list.children,card=>card.cloneNode(true)));
+      if($("gatewaySelection")?.classList.contains("gateway-announcements-view")){try{localStorage.setItem(seenKey,latestPublishedVersion());}catch{}}
     }
     // Maintained release notes for the current unpublished update. When a
     // previously saved draft is loaded, merge missing entries without erasing
@@ -3602,6 +3632,7 @@ try{
       updateAnnouncementPreferences();
       $("announcementsClose").focus();
     });
+    window.addEventListener("community-gateway-announcements-open",()=>{renderAnnouncements();try{localStorage.setItem(seenKey,latestPublishedVersion());}catch{}updateAnnouncementPreferences();});
     $("announcementsClose").addEventListener("click",closeAnnouncements);
     announcementsOverlay.addEventListener("click",e=>{if(e.target===announcementsOverlay)closeAnnouncements();});
     document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!announcementsOverlay.hidden)closeAnnouncements();});
