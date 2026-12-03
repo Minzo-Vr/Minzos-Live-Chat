@@ -29,3 +29,14 @@
 #hubUserBlockedOverlay button{cursor:pointer;background:#9eb7fa;color:#101a30;border:0;border-radius:12px;padding:12px 19px;font-weight:800}
 #adminUserProfile .admin-block-user-button{background:#922f46;border:1px solid #dc7f99;border-radius:10px;color:#fff;padding:10px 13px;cursor:pointer;font:800 12px system-ui;margin:10px 0}
 #communityGameHub .game-top #gameHubBlockUsers{background:#7a324b;border-color:#c5859c}
+
+/* Neutral startup loading state; actual suspended accounts keep their original screen. */
+#hubUserBlockedOverlay.hub-access-pending{background:radial-gradient(circle at 50% 10%,#253b7c 0%,#12172d 48%,#090d19 100%)}
+#hubUserBlockedOverlay .hub-user-blocked-card[hidden],#hubUserBlockedOverlay .hub-access-loader[hidden],#hubUserBlockedOverlay .hub-access-loader button[hidden]{display:none!important}
+#hubUserBlockedOverlay .hub-access-loader{width:min(320px,85vw);text-align:center}
+#hubUserBlockedOverlay .hub-access-loader h2{font:800 25px system-ui;margin:0 0 22px;color:#fff}
+.hub-access-progress{height:9px;width:100%;border-radius:30px;background:#ffffff24;overflow:hidden}
+.hub-access-progress:after{content:"";display:block;width:45%;height:100%;border-radius:30px;background:#94aaff;animation:hub-access-slide 1.1s ease-in-out infinite alternate}
+@keyframes hub-access-slide{to{transform:translateX(122%)}}
+#hubUserBlockedOverlay .hub-access-loading-hint{font:13px system-ui;color:#b9c8ec;margin:16px 0}
+@media(prefers-reduced-motion:reduce){.hub-access-progress:after{animation:none}}
