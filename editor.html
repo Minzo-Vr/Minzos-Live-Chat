@@ -17,6 +17,7 @@
 .mode-switch{display:flex;gap:8px;margin-bottom:18px}.mode-switch button{flex:1}.mode-switch [aria-pressed="true"]{background:var(--accent);color:#141c38;border-color:var(--accent)}.advanced-tools{border:1px solid var(--line);border-radius:12px;padding:14px;margin:0 0 18px;background:#0f192b}.advanced-tools[hidden]{display:none}.advanced-tools h3{font-size:15px;margin:0 0 6px}.advanced-tools p{font-size:12px;margin-bottom:12px}.advanced-tools .actions button{font-size:13px;padding:9px}.selected-text{overflow-wrap:anywhere;padding:8px;background:#080e18;border-radius:8px;min-height:36px}.selected-text strong{color:var(--ink)}.advanced-tools .pair{align-items:end}.advanced-tools .field{margin-bottom:10px}.advanced-tools .checks{gap:10px}.advanced-tools select{min-width:0}.advanced-tools input[type=color]{height:42px}
 .font-search{width:100%;min-height:44px;border:1px solid var(--line);border-radius:9px;background:#0c1525;color:var(--ink);padding:10px;font-size:16px}.font-help{font-size:12px;color:var(--muted)}.font-search::placeholder{color:var(--muted)}
  .effects{border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 16px;background:#0f192b}.effects legend{padding:0 6px;color:var(--ink);font-size:14px;font-weight:700}.effects .checks{margin:0 0 10px}.effects .field{margin-bottom:10px}.effects [hidden]{display:none!important}.effects .hint{font-size:12px;margin-bottom:10px}.effects .pair{align-items:start}
+ .align-buttons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.align-buttons button{display:grid;justify-items:center;gap:4px;min-width:0;padding:9px 4px;font-size:13px}.align-buttons button svg{width:24px;height:20px;stroke:currentColor;stroke-width:2;stroke-linecap:round;fill:none}.align-buttons button[aria-pressed="true"]{background:var(--accent);color:#141c38;border-color:var(--accent)}.align-hint{font-size:12px;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -47,7 +48,10 @@
 <div class="field"><label for="shadowX">Horizontal offset · <output id="shadowXValue">4</output> px</label><input type="range" id="shadowX" min="-40" max="40" value="4"></div>
 <div class="field"><label for="shadowY">Vertical offset · <output id="shadowYValue">4</output> px</label><input type="range" id="shadowY" min="-40" max="40" value="4"></div>
 </div></fieldset>
-<div class="field"><label for="alignment">Alignment</label><select id="alignment"><option value="left">Left</option><option value="center">Centre</option><option value="right">Right</option></select></div>
+<div class="field" id="alignmentField"><span class="label" id="alignmentLabel">Text alignment</span><select id="alignment" hidden aria-label="Text alignment"><option value="left">Left</option><option value="center" selected>Centre</option><option value="right">Right</option></select><div class="align-buttons" role="group" aria-labelledby="alignmentLabel">
+<button type="button" data-align="left" aria-pressed="false"><svg viewBox="0 0 24 20" aria-hidden="true"><path d="M2 3h20M2 8h12M2 13h20M2 18h12"/></svg>Left</button>
+<button type="button" data-align="center" aria-pressed="true"><svg viewBox="0 0 24 20" aria-hidden="true"><path d="M2 3h20M6 8h12M2 13h20M6 18h12"/></svg>Centre</button>
+<button type="button" data-align="right" aria-pressed="false"><svg viewBox="0 0 24 20" aria-hidden="true"><path d="M2 3h20M10 8h12M2 13h20M10 18h12"/></svg>Right</button></div><span class="align-hint">Centre places each line in the middle of the image, including different coloured words and emoji. Use Return to start a new line.</span></div>
 <div class="field"><label for="width">Image width</label><select id="width"><option value="480">480 px</option><option value="720" selected>720 px</option><option value="1080">1080 px</option><option value="1440">1440 px</option></select></div>
 <div class="field"><label for="padding">Padding · <output id="paddingValue">32</output> px</label><input type="range" id="padding" min="8" max="96" value="32"></div>
 <div class="actions"><button type="button" id="reset">Reset</button><button class="primary" type="button" id="export">Export PNG</button></div>
@@ -62,7 +66,7 @@
 (()=>{"use strict";
 const $=id=>document.getElementById(id),canvas=$("preview"),ctx=canvas.getContext("2d");
 const controls=["message","font","size","bold","italic","color","background","transparent","alignment","width","padding","strokeEnabled","strokeColor","strokeWidth","shadowEnabled","shadowColor","shadowOpacity","shadowBlur","shadowX","shadowY"];
-const defaults={message:"Hello, world!",font:"Arial, sans-serif",size:"48",bold:false,italic:false,color:"#161d2c",background:"#ffffff",transparent:false,alignment:"left",width:"720",padding:"32",strokeEnabled:false,strokeColor:"#000000",strokeWidth:"3",shadowEnabled:false,shadowColor:"#000000",shadowOpacity:"60",shadowBlur:"8",shadowX:"4",shadowY:"4"};
+const defaults={message:"Hello, world!",font:"Arial, sans-serif",size:"48",bold:false,italic:false,color:"#161d2c",background:"#ffffff",transparent:false,alignment:"center",width:"720",padding:"32",strokeEnabled:false,strokeColor:"#000000",strokeWidth:"3",shadowEnabled:false,shadowColor:"#000000",shadowOpacity:"60",shadowBlur:"8",shadowX:"4",shadowY:"4"};
 let valid=false,advanced=false,previous=$("message").value,styles=Array(previous.length).fill(null),selection=[0,0],history=[];
 const message=$("message");
 const fontCatalog=new Map(),fontSheets=new Map();
@@ -158,7 +162,12 @@ function advancedLines(size,maxWidth){
  const result=[];let line=[],lineWidth=0;
  const base={color:$("color").value,font:$("font").value,weight:$("bold").checked?"700":"400",underline:false,highlight:null};
  function glyphFont(st){return ($("italic").checked?"italic ":"")+st.weight+" "+size+"px "+st.font;}
- function flush(){result.push({runs:line,width:lineWidth});line=[];lineWidth=0;}
+ function flush(){
+  // Ignore invisible trailing spaces when calculating alignment, even across styled runs.
+  while(line.length){const last=line[line.length-1],trimmed=last.text.trimEnd();if(trimmed===last.text)break;lineWidth-=last.width;
+   if(!trimmed){line.pop();continue;}ctx.font=glyphFont(last.st);last.text=trimmed;last.width=ctx.measureText(trimmed).width;lineWidth+=last.width;break;}
+  result.push({runs:line,width:Math.max(0,lineWidth)});line=[];lineWidth=0;
+ }
  function add(item){
   const last=line[line.length-1];const key=JSON.stringify(item.st);
   if(last&&last.key===key){ctx.font=glyphFont(item.st);const merged=last.text+item.text;const w=ctx.measureText(merged).width;lineWidth+=w-last.width;last.text=merged;last.width=w;}
@@ -233,9 +242,12 @@ function draw(){
  if(advanced)paintAdvanced(lines,width,pad,step,size,effects);else lines.forEach((line,i)=>paintText(line,x,pad+i*step,$("color").value,effects));
  $("dimensions").textContent=width+" × "+height+" px";
 }
+const alignButtons=Array.from(document.querySelectorAll("[data-align]"));
+function syncAlign(){for(const button of alignButtons)button.setAttribute("aria-pressed",String(button.dataset.align===$("alignment").value));}
+for(const button of alignButtons)button.addEventListener("click",()=>{$("alignment").value=button.dataset.align;syncAlign();schedule();});
 let frame=0,revision=0,renderPromise=Promise.resolve(false);
 function schedule(){
- const ticket=++revision;cancelAnimationFrame(frame);readEffects();
+ const ticket=++revision;cancelAnimationFrame(frame);syncAlign();readEffects();
  $("export").disabled=$("exportTop").disabled=true;
  $("status").textContent="Updating preview…";
  renderPromise=(async()=>{
