@@ -23,6 +23,8 @@ import {getDatabase,ref,get,onValue,set,remove,push,serverTimestamp} from "https
   if(typeof timestamp!=="number"||!Number.isFinite(timestamp)||timestamp<=0)return "Unknown date";
   return new Date(timestamp).toLocaleString();
  };
+ function completeStartup(){if(window.__hubAccessStartupComplete)return;window.__hubAccessStartupComplete=true;window.dispatchEvent(new Event("community-hub-access-startup-complete"));}
+ let pendingTimer=null;
  function showOverlay(value){
   let overlay=$("hubUserBlockedOverlay");
   if(!overlay){
@@ -41,10 +43,16 @@ import {getDatabase,ref,get,onValue,set,remove,push,serverTimestamp} from "https
    button.addEventListener("click",()=>auth&&signOut(auth).catch(error=>{
     reason.textContent="Could not sign out: "+String(error.message||"unknown");
    }));
-   card.append(help,button);overlay.append(card);document.body.append(overlay);
+   card.append(help,button);
+   const loader=n("div","hub-access-loader");loader.hidden=true;const title=n("h2",null,"Loading Community Hub");const bar=n("div","hub-access-progress");bar.setAttribute("role","progressbar");bar.setAttribute("aria-label","Loading Community Hub");loader.append(title,bar);const hint=n("p","hub-access-loading-hint","");const retry=n("button",null,"Retry connection");retry.type="button";retry.hidden=true;retry.addEventListener("click",()=>location.reload());loader.append(hint,retry);overlay.append(card,loader);document.body.append(overlay);
   }
-  const active=!!value;
+  const active=!!value,pending=value?.pending===true;
+  clearTimeout(pendingTimer);pendingTimer=null;
+  overlay.classList.toggle("hub-access-pending",pending);overlay.querySelector(".hub-user-blocked-card").hidden=pending;overlay.querySelector(".hub-access-loader").hidden=!pending;
+  overlay.setAttribute("aria-labelledby",pending?"hubAccessLoadingTitle":"hubBlockTitle");overlay.querySelector(".hub-access-loader h2").id="hubAccessLoadingTitle";overlay.setAttribute("role",pending?"dialog":"alertdialog");overlay.setAttribute("aria-busy",String(pending));
   overlay.hidden=!active;
+  if(pending){const hint=overlay.querySelector(".hub-access-loading-hint"),retry=overlay.querySelector(".hub-access-loader button");hint.textContent="";retry.hidden=true;pendingTimer=setTimeout(()=>{hint.textContent="Connection is taking longer than expected.";retry.hidden=false;},20000);}
+  else completeStartup();
   if(active){
    const pending=value?.pending===true;
    const failed=value?.error===true;
@@ -234,8 +242,8 @@ import {getDatabase,ref,get,onValue,set,remove,push,serverTimestamp} from "https
  }
  async function syncUser(user){
   const id=++revision;unwatch();window.HubAdminPin?.lock("users");account=user;admin=false;tokenAdmin=false;blocked=false;checked=!user;selected=null;
-  showOverlay(false);refreshAdminUI();
-  if(!user)return;
+  if(!user){showOverlay(false);refreshAdminUI();return;}
+  refreshAdminUI();
   // An authenticated account is not admitted into the Hub until the block status
   // has been read. Database check failure is shown instead of silently accepting.
   const waiting={pending:true,reason:"Checking your Community Hub access…"};
@@ -303,9 +311,10 @@ import {getDatabase,ref,get,onValue,set,remove,push,serverTimestamp} from "https
  };
  function init(){
   createAdminUI();
+  showOverlay({pending:true});
   const app=getApps().find(a=>a.name==="[DEFAULT]")||initializeApp(config);
   auth=getAuth(app);db=getDatabase(app);
-  onAuthStateChanged(auth,user=>void syncUser(user));
+  onAuthStateChanged(auth,user=>void syncUser(user),error=>{console.warn("Community Hub auth unavailable:",error.code||error.message);showOverlay({error:true,reason:"Unable to connect. Please refresh or switch accounts."});});
  }
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});
  else init();
