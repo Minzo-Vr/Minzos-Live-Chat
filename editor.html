@@ -16,6 +16,7 @@
 
 .mode-switch{display:flex;gap:8px;margin-bottom:18px}.mode-switch button{flex:1}.mode-switch [aria-pressed="true"]{background:var(--accent);color:#141c38;border-color:var(--accent)}.advanced-tools{border:1px solid var(--line);border-radius:12px;padding:14px;margin:0 0 18px;background:#0f192b}.advanced-tools[hidden]{display:none}.advanced-tools h3{font-size:15px;margin:0 0 6px}.advanced-tools p{font-size:12px;margin-bottom:12px}.advanced-tools .actions button{font-size:13px;padding:9px}.selected-text{overflow-wrap:anywhere;padding:8px;background:#080e18;border-radius:8px;min-height:36px}.selected-text strong{color:var(--ink)}.advanced-tools .pair{align-items:end}.advanced-tools .field{margin-bottom:10px}.advanced-tools .checks{gap:10px}.advanced-tools select{min-width:0}.advanced-tools input[type=color]{height:42px}
 .font-search{width:100%;min-height:44px;border:1px solid var(--line);border-radius:9px;background:#0c1525;color:var(--ink);padding:10px;font-size:16px}.font-help{font-size:12px;color:var(--muted)}.font-search::placeholder{color:var(--muted)}
+ .effects{border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 16px;background:#0f192b}.effects legend{padding:0 6px;color:var(--ink);font-size:14px;font-weight:700}.effects .checks{margin:0 0 10px}.effects .field{margin-bottom:10px}.effects [hidden]{display:none!important}.effects .hint{font-size:12px;margin-bottom:10px}.effects .pair{align-items:start}
 </style>
 </head>
 <body>
@@ -31,7 +32,21 @@
 <p class="font-help" id="fontCatalogStatus" role="status">Loading Google Fonts library…</p><div class="field"><label for="size">Font size · <output id="sizeValue">48</output> px</label><input type="range" id="size" min="14" max="144" value="48"></div>
 <div class="checks"><label><input type="checkbox" id="bold"> Bold</label><label><input type="checkbox" id="italic"> Italic</label></div>
 <div class="pair"><div class="field"><label for="color">Text colour</label><input type="color" id="color" value="#161d2c"></div><div class="field"><label for="background">Background</label><input type="color" id="background" value="#ffffff"></div></div>
-<div class="checks"><label><input type="checkbox" id="transparent"> Transparent background</label></div>
+<div class="checks"><label><input type="checkbox" id="transparent"> Transparent PNG background</label></div>
+<fieldset class="effects"><legend>Text effects</legend>
+<p class="hint">Applies to all text, including individually formatted words in Advanced mode.</p>
+<div class="checks"><label><input type="checkbox" id="strokeEnabled"> Text stroke / outline</label></div>
+<div id="strokeControls" hidden>
+<div class="field"><label for="strokeColor">Stroke colour</label><input type="color" id="strokeColor" value="#000000"></div>
+<div class="field"><label for="strokeWidth">Stroke width · <output id="strokeWidthValue">3</output> px</label><input type="range" id="strokeWidth" min="1" max="20" value="3" step="1"></div>
+</div>
+<div class="checks"><label><input type="checkbox" id="shadowEnabled"> Text shadow</label></div>
+<div id="shadowControls" hidden>
+<div class="pair"><div class="field"><label for="shadowColor">Shadow colour</label><input type="color" id="shadowColor" value="#000000"></div><div class="field"><label for="shadowOpacity">Opacity · <output id="shadowOpacityValue">60</output>%</label><input type="range" id="shadowOpacity" min="0" max="100" value="60"></div></div>
+<div class="field"><label for="shadowBlur">Blur · <output id="shadowBlurValue">8</output> px</label><input type="range" id="shadowBlur" min="0" max="32" value="8"></div>
+<div class="field"><label for="shadowX">Horizontal offset · <output id="shadowXValue">4</output> px</label><input type="range" id="shadowX" min="-40" max="40" value="4"></div>
+<div class="field"><label for="shadowY">Vertical offset · <output id="shadowYValue">4</output> px</label><input type="range" id="shadowY" min="-40" max="40" value="4"></div>
+</div></fieldset>
 <div class="field"><label for="alignment">Alignment</label><select id="alignment"><option value="left">Left</option><option value="center">Centre</option><option value="right">Right</option></select></div>
 <div class="field"><label for="width">Image width</label><select id="width"><option value="480">480 px</option><option value="720" selected>720 px</option><option value="1080">1080 px</option><option value="1440">1440 px</option></select></div>
 <div class="field"><label for="padding">Padding · <output id="paddingValue">32</output> px</label><input type="range" id="padding" min="8" max="96" value="32"></div>
@@ -41,13 +56,13 @@
 <section class="panel" aria-labelledby="previewHeading">
 <div class="preview-top"><h2 id="previewHeading">Live preview</h2><span id="dimensions"></span></div>
 <div class="stage"><div class="checker" id="sheet"><canvas id="preview" aria-label="Live image preview"></canvas></div></div>
-<p class="note">The exported image contains only your text and selected background. No buttons, borders or watermarks. Text stays in this browser.</p>
+<p class="note">The exported PNG includes your text, strokes, shadows and selected background. Checkerboard indicates transparency and is not exported. No buttons, borders or watermarks. Text stays in this browser.</p>
 </section></div></main>
 <script>
 (()=>{"use strict";
 const $=id=>document.getElementById(id),canvas=$("preview"),ctx=canvas.getContext("2d");
-const controls=["message","font","size","bold","italic","color","background","transparent","alignment","width","padding"];
-const defaults={message:"Hello, world!",font:"Arial, sans-serif",size:"48",bold:false,italic:false,color:"#161d2c",background:"#ffffff",transparent:false,alignment:"left",width:"720",padding:"32"};
+const controls=["message","font","size","bold","italic","color","background","transparent","alignment","width","padding","strokeEnabled","strokeColor","strokeWidth","shadowEnabled","shadowColor","shadowOpacity","shadowBlur","shadowX","shadowY"];
+const defaults={message:"Hello, world!",font:"Arial, sans-serif",size:"48",bold:false,italic:false,color:"#161d2c",background:"#ffffff",transparent:false,alignment:"left",width:"720",padding:"32",strokeEnabled:false,strokeColor:"#000000",strokeWidth:"3",shadowEnabled:false,shadowColor:"#000000",shadowOpacity:"60",shadowBlur:"8",shadowX:"4",shadowY:"4"};
 let valid=false,advanced=false,previous=$("message").value,styles=Array(previous.length).fill(null),selection=[0,0],history=[];
 const message=$("message");
 const fontCatalog=new Map(),fontSheets=new Map();
@@ -159,12 +174,28 @@ function advancedLines(size,maxWidth){
  }
  flush();return result;
 }
-function paintAdvanced(lines,width,pad,step,size){
+function readEffects(){
+ const stroke=$("strokeEnabled").checked,shadow=$("shadowEnabled").checked;
+ $("strokeControls").hidden=!stroke;$("shadowControls").hidden=!shadow;
+ for(const id of ["strokeWidth","shadowOpacity","shadowBlur","shadowX","shadowY"])$(id+"Value").textContent=$(id).value;
+ const hex=$("shadowColor").value.slice(1),rgb=[0,2,4].map(i=>parseInt(hex.slice(i,i+2),16));
+ return {stroke,strokeColor:$("strokeColor").value,strokeWidth:Number($("strokeWidth").value),shadow:shadow&&Number($("shadowOpacity").value)>0,shadowColor:"rgba("+rgb.join(",")+","+Number($("shadowOpacity").value)/100+")",blur:Number($("shadowBlur").value),x:Number($("shadowX").value),y:Number($("shadowY").value)};
+}
+function effectMargin(e){return Math.ceil((e.stroke?e.strokeWidth/2:0)+(e.shadow?2*e.blur+Math.max(Math.abs(e.x),Math.abs(e.y)):0));}
+function paintText(text,x,y,color,e){
+ ctx.save();
+ ctx.fillStyle=color;ctx.strokeStyle=e.strokeColor;ctx.lineWidth=e.strokeWidth;ctx.lineJoin="round";ctx.miterLimit=2;
+ if(e.shadow){ctx.shadowColor=e.shadowColor;ctx.shadowBlur=e.blur;ctx.shadowOffsetX=e.x;ctx.shadowOffsetY=e.y;}
+ if(e.stroke){ctx.strokeText(text,x,y);ctx.shadowColor="transparent";ctx.shadowBlur=0;ctx.shadowOffsetX=ctx.shadowOffsetY=0;}
+ ctx.fillText(text,x,y);
+ ctx.restore();
+}
+function paintAdvanced(lines,width,pad,step,size,e){
  for(let i=0;i<lines.length;i++){
   const line=lines[i];let x=$("alignment").value==="center"?(width-line.width)/2:$("alignment").value==="right"?width-pad-line.width:pad;const y=pad+i*step;
   for(const run of line.runs){const st=run.st;ctx.font=($("italic").checked?"italic ":"")+st.weight+" "+size+"px "+st.font;ctx.textAlign="left";ctx.textBaseline="top";
    if(st.highlight){ctx.fillStyle=st.highlight;ctx.fillRect(x,y,run.width,step);}
-   ctx.fillStyle=st.color;ctx.fillText(run.text,x,y);if(st.underline)ctx.fillRect(x,y+size*1.05,run.width,Math.max(1,size/18));x+=run.width;
+   paintText(run.text,x,y,st.color,e);if(st.underline){ctx.fillStyle=st.color;ctx.fillRect(x,y+size*1.05,run.width,Math.max(1,size/18));}x+=run.width;
   }
  }
 }
@@ -183,27 +214,28 @@ function wrap(text,maxWidth){
  return result.length?result:[""];
 }
 function draw(){
- const size=Number($("size").value),width=Number($("width").value),pad=Number($("padding").value);
- $("sizeValue").textContent=size;$("paddingValue").textContent=pad;$("background").disabled=$("transparent").checked;
+ const size=Number($("size").value),width=Number($("width").value),basePad=Number($("padding").value),effects=readEffects(),pad=basePad+effectMargin(effects);
+ $("sizeValue").textContent=size;$("paddingValue").textContent=basePad;$("background").disabled=$("transparent").checked;
  const font=($("italic").checked?"italic ":"")+($("bold").checked?"700 ":"400 ")+size+"px "+$("font").value;
  ctx.font=font;
- const lines=advanced?advancedLines(size,width-pad*2):wrap($("message").value.replace(/\r\n?/g,"\n"),width-pad*2);
+ const available=width-pad*2;
+ const lines=available>=size? (advanced?advancedLines(size,available):wrap($("message").value.replace(/\r\n?/g,"\n"),available)):[];
  const step=Math.ceil(size*1.35),height=Math.max(96,pad*2+lines.length*step);
- valid=height<=4096;
+ valid=available>=size&&height<=4096;
  $("export").disabled=$("exportTop").disabled=!valid;
- $("status").textContent=valid?"":"Text is too long for a single image. Reduce the font size or increase the width.";
- if(!valid){canvas.width=width;canvas.height=110;ctx.fillStyle="#fff";ctx.fillRect(0,0,width,110);ctx.font="16px Arial";ctx.fillStyle="#222";ctx.fillText("Image too tall to preview. Adjust text or font size.",16,48);$("dimensions").textContent="Image exceeds height limit";return;}
+ $("status").textContent=valid?"":"Image exceeds available space. Reduce text size, padding or effects, or increase image width.";
+ if(!valid){canvas.width=width;canvas.height=110;ctx.fillStyle="#fff";ctx.fillRect(0,0,width,110);ctx.font="16px Arial";ctx.fillStyle="#222";ctx.fillText("Image does not fit. Adjust size, padding or effects.",16,48);$("dimensions").textContent="Image exceeds size limit";return;}
  canvas.width=width;canvas.height=height;
  $("sheet").style.maxWidth=width+"px";
  if(!$("transparent").checked){ctx.fillStyle=$("background").value;ctx.fillRect(0,0,width,height);}
  ctx.font=font;ctx.fillStyle=$("color").value;ctx.textBaseline="top";ctx.textAlign=$("alignment").value;
  const x=ctx.textAlign==="center"?width/2:ctx.textAlign==="right"?width-pad:pad;
- if(advanced)paintAdvanced(lines,width,pad,step,size);else lines.forEach((line,i)=>ctx.fillText(line,x,pad+i*step));
+ if(advanced)paintAdvanced(lines,width,pad,step,size,effects);else lines.forEach((line,i)=>paintText(line,x,pad+i*step,$("color").value,effects));
  $("dimensions").textContent=width+" × "+height+" px";
 }
 let frame=0,revision=0,renderPromise=Promise.resolve(false);
 function schedule(){
- const ticket=++revision;cancelAnimationFrame(frame);
+ const ticket=++revision;cancelAnimationFrame(frame);readEffects();
  $("export").disabled=$("exportTop").disabled=true;
  $("status").textContent="Updating preview…";
  renderPromise=(async()=>{
