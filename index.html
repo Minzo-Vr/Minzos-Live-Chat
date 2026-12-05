@@ -37,6 +37,14 @@
   <script src="./hub-icons.js" defer></script>
   <script src="./hub-store.js" defer></script>
   <script src="./hub-admin-pin.js"></script>
+  <style>
+#hubAnnouncementComposer[hidden],#gatewayComposeAnnouncement[hidden],#chatComposeAnnouncement[hidden],#customAnnouncementPreview[hidden]{display:none!important}
+#hubAnnouncementComposer{position:fixed;inset:0;z-index:2147483500;background:#070c1bd9;display:grid;place-items:center;padding:12px;color:#eef3ff;font:15px/1.5 system-ui,sans-serif}
+#hubAnnouncementComposer .composer-window{width:min(760px,100%);max-height:92dvh;overflow:auto;background:#152039;border:1px solid #65769a;border-radius:18px;padding:clamp(14px,3vw,26px);box-shadow:0 20px 60px #0008}
+#hubAnnouncementComposer .composer-header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+#hubAnnouncementComposer h2{margin:0;font-size:23px}#hubAnnouncementComposer label{display:block;color:#c6d5f2;font-size:13px;margin:12px 0 5px}#hubAnnouncementComposer .composer-recipients{padding:10px 0;border-bottom:1px solid #65769a;color:#dce6ff}#hubAnnouncementComposer input,#customAnnouncementBody{display:block;width:100%;background:#0d172b;border:1px solid #66799b;border-radius:10px;color:#fff;padding:12px;font:16px/1.5 system-ui,sans-serif!important;overflow-wrap:anywhere}
+#customAnnouncementBody{min-height:180px;max-height:40dvh;overflow:auto;white-space:pre-wrap;outline:none}#customAnnouncementBody:focus{border-color:#9fafff}#customAnnouncementBody:empty:before{content:attr(data-placeholder);color:#a2b1d0;pointer-events:none}#customAnnouncementBody *{font-family:inherit!important}#hubAnnouncementComposer .composer-toolbar,#hubAnnouncementComposer .composer-actions{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}#hubAnnouncementComposer button,#gatewayComposeAnnouncement,#chatComposeAnnouncement{border:1px solid #7085b1;border-radius:9px;background:#293b60;color:#fff;padding:9px 13px;cursor:pointer;min-height:42px;font:700 14px system-ui!important}#hubAnnouncementComposer button:disabled{opacity:.5;cursor:default}#hubAnnouncementComposer #customAnnouncementSend,#gatewayComposeAnnouncement,#chatComposeAnnouncement{background:#5865f2;color:white;border-color:#8290ff}#hubAnnouncementComposer .composer-toolbar button{min-width:42px;padding:8px}#customAnnouncementStatus{min-height:1.4em;color:#d7e0f5;font-size:13px}#customAnnouncementPreview{padding:12px;border:1px solid #65769a;border-radius:10px;margin-top:12px}.custom-announcement-body{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}.custom-announcement-body p,.custom-announcement-body div{margin:.45em 0}.custom-announcement-body ul,.custom-announcement-body ol{padding-left:1.5em;white-space:normal}.custom-announcement-body h2,.custom-announcement-body h3{margin:.5em 0}.custom-announcement-subject{overflow-wrap:anywhere}#customAnnouncementPreview .release-card{background:#202d49;color:#fff}#customAnnouncementPreview .release-card *{color:inherit}
+  </style>
   <link rel="stylesheet" href="./hub-site-controls.css">
   <script type="module" src="./hub-site-controls.js"></script>
   <link rel="stylesheet" href="./hub-user-access.css">
@@ -1067,7 +1075,7 @@ button.gateway-option:hover,button.gateway-option:focus-visible{background:#6477
    <h1 class="gateway-brand">Game Hub</h1>
    <p class="gateway-subtitle">Choose where you want to go</p>
    <p class="gateway-role-filter" id="gatewayRoleFilter">Showing: All interfaces</p>
-   <section id="gatewayAnnouncementsPane" hidden aria-labelledby="gatewayAnnouncementsHeading"><div class="gateway-announcement-header"><div><h2 id="gatewayAnnouncementsHeading" tabindex="-1">📢 Announcements</h2><p>Official updates and release notes from Community Hub.</p></div><button type="button" id="gatewayAnnouncementsBack">← Apps</button></div><div id="gatewayAnnouncementsFeed" aria-live="polite"><p>Loading announcements…</p></div></section>
+   <section id="gatewayAnnouncementsPane" hidden aria-labelledby="gatewayAnnouncementsHeading"><div class="gateway-announcement-header"><div><h2 id="gatewayAnnouncementsHeading" tabindex="-1">📢 Announcements</h2><p>Official updates and release notes from Community Hub.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="gatewayComposeAnnouncement" hidden>✎ Compose</button><button type="button" id="gatewayAnnouncementsBack">← Apps</button></div></div><div id="gatewayAnnouncementsFeed" aria-live="polite"><p>Loading announcements…</p></div></section>
    <div class="gateway-options" tabindex="0" aria-label="Scroll through interfaces">
     <button class="gateway-option" type="button" id="gatewayOpenChat"><span class="gateway-icon">💬</span><span>Chats<small>Enter Community Chat</small></span></button>
     <button class="gateway-option" type="button" id="gatewayOpenAI"><span class="gateway-icon">🤖</span><span>AI (Admin Only)<small>Ask AI questions or import a conversation</small></span></button>
@@ -1401,7 +1409,8 @@ document.addEventListener("click",function(event){
           <div><h2 id="announcementsTitle">📢 What's New?</h2><p>Community Chat updates and new features! 🎉</p></div>
           <button type="button" id="announcementsClose" aria-label="Close announcements">✕</button>
         </div>
-        <button type="button" id="announcementAdminUnlock" hidden>🔐 Open admin announcement editor</button>
+        <button type="button" id="chatComposeAnnouncement" hidden>✎ Compose custom announcement</button>
+        <button type="button" id="announcementAdminUnlock" hidden>🔐 Versioned release notes</button>
         <section id="announcementAdminDraft" class="announcement-draft" hidden>
           <div class="draft-topline">🔒 <strong>Admin-only unpublished announcement</strong> <span class="draft-pill">DRAFT · NOT PUBLIC</span></div>
           <label for="announcementDraftVersion">Version</label>
@@ -3187,7 +3196,9 @@ try{
         if(previous===null){localStorage.setItem(NOTICE_VERSION_KEY,latestPublishedVersion());return;}
         if(previous!==latestPublishedVersion()){
           localStorage.setItem(NOTICE_VERSION_KEY,latestPublishedVersion());
-          notifyChat("📢 Community Chat update!","Version "+latestPublishedVersion()+" is available. Open Announcements to see what's new! 🚀");
+          const latest=publishedReleases[0];
+          if(isCustomAnnouncement(latest))notifyChat("📢 New announcement",String(latest.features[1]||"Open Announcements").slice(0,150));
+          else notifyChat("📢 Community Chat update!","Version "+latestPublishedVersion()+" is available. Open Announcements to see what's new! 🚀");
         }
       }catch{}
     }
@@ -3196,7 +3207,41 @@ try{
     // Built-in historical releases are always published. New releases only appear
     // after an admin explicitly publishes them to Firebase.
     let publishedReleases=[],announcementsUnsub=null,draftUnsub=null;
+    const CUSTOM_MARKER="__HUB_CUSTOM_ANNOUNCEMENT_V1__";
+    const isCustomAnnouncement=r=>r?.features?.[0]===CUSTOM_MARKER;
     const latestPublishedVersion=()=>publishedReleases[0]?.version||CHAT_RELEASES[0].version;
+    function safeAnnouncementMarkup(raw){
+      const parsed=new DOMParser().parseFromString(String(raw||"").slice(0,30000),"text/html");
+      const result=document.createDocumentFragment();
+      const tags=new Set(["b","strong","i","em","u","s","strike","br","p","div","ul","ol","li","blockquote","h2","h3"]);
+      const discard=new Set(["script","style","iframe","object","embed","svg","math","template","img","video","audio","link","meta"]);
+      let count=0;
+      function copy(node,target,depth=0){
+        if(depth>32||++count>6000)return;
+        if(node.nodeType===3){target.append(document.createTextNode(node.textContent||""));return;}
+        if(node.nodeType!==1)return;
+        const tag=node.localName.toLowerCase();if(discard.has(tag))return;
+        let dest=target;
+        if(tags.has(tag)){const el=document.createElement(tag==="strike"?"s":tag);target.append(el);dest=el;}
+        const css=node.style;
+        if(css&&tag==="span"){
+          for(const [on,element] of [[css.fontWeight==="bold"||Number(css.fontWeight)>=600,"strong"],[css.fontStyle==="italic","em"],[(css.textDecorationLine||"").includes("underline")||(css.textDecoration||"").includes("underline"),"u"],[(css.textDecorationLine||"").includes("line-through")||(css.textDecoration||"").includes("line-through"),"s"]]){
+            if(on){const wrap=document.createElement(element);dest.append(wrap);dest=wrap;}
+          }
+        }
+        for(const child of node.childNodes)copy(child,dest,depth+1);
+      }
+      for(const child of parsed.body.childNodes)copy(child,result);
+      return result;
+    }
+    function customAnnouncementCard(release){
+      const card=document.createElement("section");card.className="release-card custom-announcement";
+      const subject=document.createElement("h3");subject.className="custom-announcement-subject";subject.textContent=String(release.features[1]||"Announcement").slice(0,150);
+      const date=document.createElement("time");date.textContent="📢 Community Hub · "+(release.date||"Recently published");
+      const body=document.createElement("div");body.className="custom-announcement-body";
+      body.append(safeAnnouncementMarkup(release.features.slice(2).filter(v=>typeof v==="string").join("")));
+      card.append(subject,date,body);return card;
+    }
     const seenKey="communityChatSeenAnnouncementVersion";
     let announcementPreviousFocus=null;
     // Preserve the existing Firebase schema (version + features[]), so the
@@ -3219,6 +3264,7 @@ try{
       return parts;
     }
     function releaseCard(release,preview=false){
+      if(isCustomAnnouncement(release))return customAnnouncementCard(release);
       const card=document.createElement("section");card.className="release-card";
       const heading=document.createElement("h3");heading.textContent=`🚀 Version ${release.version}${preview?" · Unpublished preview":""}`;
       card.append(heading);
@@ -3585,6 +3631,7 @@ try{
       $("announcementAdminUnlock").hidden=true;
     });
     function startAnnouncementListeners(){
+      refreshCustomComposerAccess();
       if(announcementsUnsub){announcementsUnsub();announcementsUnsub=null;}
       if(draftUnsub){draftUnsub();draftUnsub=null;}
       if(editorVersionUnsub){editorVersionUnsub();editorVersionUnsub=null;}
@@ -3617,10 +3664,83 @@ try{
         },err=>{$("announcementDraftStatus").textContent="Draft unavailable: "+(err.code||err.message);});
       }
     }
+    const customComposer=document.createElement("div");
+    customComposer.id="hubAnnouncementComposer";customComposer.hidden=true;customComposer.setAttribute("role","dialog");customComposer.setAttribute("aria-modal","true");customComposer.setAttribute("aria-labelledby","customAnnouncementHeading");
+    customComposer.innerHTML='<section class="composer-window"><div class="composer-header"><h2 id="customAnnouncementHeading">New announcement</h2><button id="customAnnouncementClose" type="button" aria-label="Close composer">✕</button></div><div class="composer-recipients">To: <strong>Everyone in Community Hub</strong></div><label for="customAnnouncementSubject">Subject</label><input id="customAnnouncementSubject" maxlength="150" autocomplete="off" placeholder="Announcement title"><label id="customBodyLabel">Message</label><div class="composer-toolbar" role="group" aria-label="Text formatting"><button type="button" data-ann-format="bold" aria-label="Bold"><b>B</b></button><button type="button" data-ann-format="italic" aria-label="Italic"><i>I</i></button><button type="button" data-ann-format="underline" aria-label="Underline"><u>U</u></button><button type="button" data-ann-format="strikeThrough" aria-label="Strikethrough"><s>S</s></button><button type="button" data-ann-format="insertUnorderedList">• List</button><button type="button" data-ann-format="insertOrderedList">1. List</button><button type="button" data-ann-format="heading">Heading</button><button type="button" data-ann-format="removeFormat">Clear style</button></div><div id="customAnnouncementBody" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="customBodyLabel" data-placeholder="Write your announcement…"></div><div class="composer-actions"><button id="customAnnouncementSend" type="button">Send announcement</button><button id="customAnnouncementPreviewButton" type="button">Preview</button><button id="customAnnouncementDiscard" type="button">Discard</button></div><div id="customAnnouncementPreview" hidden></div><p id="customAnnouncementStatus" role="status"></p></section>';
+    document.body.append(customComposer);
+    const customBody=$("customAnnouncementBody"),customSubject=$("customAnnouncementSubject"),customStatus=$("customAnnouncementStatus");
+    let composerUid=null,composerFocus=null,composerRange=null,composerBusy=false;
+    function composerAllowed(){return !!user&&isAdmin&&!window.HubUserAccess?.isBlocked?.()&&window.HubAdminPin?.isUnlocked(user.uid,"custom-announcements")&&composerUid===user.uid;}
+    function refreshCustomComposerAccess(){
+      const allowed=!!user&&isAdmin&&!window.HubUserAccess?.isBlocked?.();
+      for(const id of ["gatewayComposeAnnouncement","chatComposeAnnouncement"])$(id).hidden=!allowed;
+      if(composerUid&&(!allowed||composerUid!==user?.uid)){closeCustomComposer();customSubject.value="";customBody.replaceChildren();$("customAnnouncementPreview").hidden=true;composerUid=null;}
+    }
+    function closeCustomComposer(){
+      if(customComposer.hidden)return;
+      customComposer.hidden=true;composerRange=null;window.HubAdminPin?.lock("custom-announcements");composerFocus?.focus();
+    }
+    async function openCustomComposer(){
+      if(!user||!isAdmin||window.HubUserAccess?.isBlocked?.())return;
+      const uid=user.uid,focus=document.activeElement;
+      if(!await window.HubAdminPin?.request({scope:"custom-announcements",uid,label:"Compose announcement"}))return;
+      if(!user||user.uid!==uid||!isAdmin||window.HubUserAccess?.isBlocked?.()){window.HubAdminPin?.lock("custom-announcements");return;}
+      if(composerUid!==uid){customSubject.value="";customBody.replaceChildren();$("customAnnouncementPreview").hidden=true;}
+      composerUid=uid;composerFocus=focus;customStatus.textContent="Draft is private until you send it.";customComposer.hidden=false;customSubject.focus();
+    }
+    for(const id of ["gatewayComposeAnnouncement","chatComposeAnnouncement"])$(id).addEventListener("click",()=>void openCustomComposer());
+    $("customAnnouncementClose").addEventListener("click",closeCustomComposer);
+    customComposer.addEventListener("click",e=>{if(e.target===customComposer)closeCustomComposer();});
+    document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!customComposer.hidden){e.stopImmediatePropagation();closeCustomComposer();}},true);
+    window.addEventListener("community-hub-user-block-change",refreshCustomComposerAccess);
+    document.addEventListener("selectionchange",()=>{
+      if(customComposer.hidden)return;const sel=window.getSelection();if(sel?.rangeCount&&customBody.contains(sel.anchorNode)&&customBody.contains(sel.focusNode))composerRange=sel.getRangeAt(0).cloneRange();
+    });
+    for(const button of customComposer.querySelectorAll("[data-ann-format]")){
+      button.addEventListener("mousedown",e=>e.preventDefault());
+      button.addEventListener("click",()=>{
+        if(!composerAllowed())return;
+        const saved=composerRange?.cloneRange();customBody.focus();const sel=window.getSelection();
+        if(saved&&customBody.contains(saved.commonAncestorContainer)){sel.removeAllRanges();sel.addRange(saved);}
+        else{const range=document.createRange();range.selectNodeContents(customBody);range.collapse(false);sel.removeAllRanges();sel.addRange(range);}
+        const command=button.dataset.annFormat;
+        try{document.execCommand(command==="heading"?"formatBlock":command,false,command==="heading"?"h3":null);}catch{customStatus.textContent="Formatting is unavailable in this browser.";}
+        if(sel.rangeCount)composerRange=sel.getRangeAt(0).cloneRange();
+      });
+    }
+    customBody.addEventListener("paste",event=>{event.preventDefault();const text=(event.clipboardData?.getData("text/plain")||"").slice(0,20000);document.execCommand("insertText",false,text);});
+    customBody.addEventListener("drop",event=>event.preventDefault());
+    function readCustomAnnouncement(){
+      const subject=customSubject.value.trim();if(!subject||subject.length>150)throw Error("Enter a subject (up to 150 characters).");
+      if(customBody.innerHTML.length>30000)throw Error("Message is too long. Please shorten it.");
+      const clean=document.createElement("div");clean.append(safeAnnouncementMarkup(customBody.innerHTML));
+      if(!clean.textContent.trim())throw Error("Write a message before sending.");
+      const html=clean.innerHTML;if(html.length>24000)throw Error("Message is too long. Please shorten it.");
+      const chunks=[];let part="";for(const char of html){if(part.length+char.length>3500){chunks.push(part);part="";}part+=char;}if(part)chunks.push(part);
+      return [CUSTOM_MARKER,subject,...chunks];
+    }
+    function clearCustomDraft(){customSubject.value="";customBody.replaceChildren();composerRange=null;$("customAnnouncementPreview").hidden=true;}
+    $("customAnnouncementDiscard").addEventListener("click",()=>{if(composerAllowed()&&confirm("Discard this unpublished announcement?")){clearCustomDraft();customStatus.textContent="Draft discarded.";customSubject.focus();}});
+    $("customAnnouncementPreviewButton").addEventListener("click",()=>{if(!composerAllowed())return;try{const features=readCustomAnnouncement(),box=$("customAnnouncementPreview");box.replaceChildren(customAnnouncementCard({features,date:"Unpublished preview"}));box.hidden=false;customStatus.textContent="Preview only. Nothing has been sent.";}catch(e){customStatus.textContent=e.message;}});
+    $("customAnnouncementSend").addEventListener("click",async()=>{
+      if(composerBusy||!composerAllowed()||!db)return;
+      try{
+        const features=readCustomAnnouncement();
+        if(!confirm("Send this announcement to everyone in Community Hub?"))return;
+        if(!composerAllowed())return;
+        composerBusy=true;$("customAnnouncementSend").disabled=true;
+        const uid=user.uid,version="msg-"+Date.now().toString(36)+"-"+crypto.randomUUID().slice(0,6);
+        await set(ref(db,"chatAnnouncementPublished/"+version),{version,features,date:new Date().toLocaleDateString("en-AU",{day:"numeric",month:"long",year:"numeric"}),publishedAt:Date.now()});
+        if(composerUid===uid){clearCustomDraft();customStatus.textContent="Announcement sent to Community Hub!";}
+      }catch(e){customStatus.textContent="Send failed: "+(e.code||e.message);}
+      finally{composerBusy=false;$("customAnnouncementSend").disabled=false;}
+    });
+    refreshCustomComposerAccess();
     // Drafts remain empty until the admin types or explicitly clicks Log recent changes.
     renderDraftPreview();
     updatePreviousDraftButton();
     function closeAnnouncements(){
+      closeCustomComposer();
       announcementsOverlay.hidden=true;window.HubAdminPin?.lock("announcements");
       $("announcementAdminDraft").hidden=true;$("announcementAdminUnlock").hidden=!isAdmin;
       announcementPreviousFocus?.focus();
