@@ -43,7 +43,7 @@
 #hubAnnouncementComposer .composer-window{width:min(760px,100%);max-height:92dvh;overflow:auto;background:#152039;border:1px solid #65769a;border-radius:18px;padding:clamp(14px,3vw,26px);box-shadow:0 20px 60px #0008}
 #hubAnnouncementComposer .composer-header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
 #hubAnnouncementComposer h2{margin:0;font-size:23px}#hubAnnouncementComposer label{display:block;color:#c6d5f2;font-size:13px;margin:12px 0 5px}#hubAnnouncementComposer .composer-recipients{padding:10px 0;border-bottom:1px solid #65769a;color:#dce6ff}#hubAnnouncementComposer input,#customAnnouncementBody{display:block;width:100%;background:#0d172b;border:1px solid #66799b;border-radius:10px;color:#fff;padding:12px;font:16px/1.5 system-ui,sans-serif!important;overflow-wrap:anywhere}
-#customAnnouncementBody{min-height:180px;max-height:40dvh;overflow:auto;white-space:pre-wrap;outline:none}#customAnnouncementBody:focus{border-color:#9fafff}#customAnnouncementBody:empty:before{content:attr(data-placeholder);color:#a2b1d0;pointer-events:none}#customAnnouncementBody *{font-family:inherit!important}#hubAnnouncementComposer .composer-toolbar,#hubAnnouncementComposer .composer-actions{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}#hubAnnouncementComposer button,#gatewayComposeAnnouncement,#chatComposeAnnouncement{border:1px solid #7085b1;border-radius:9px;background:#293b60;color:#fff;padding:9px 13px;cursor:pointer;min-height:42px;font:700 14px system-ui!important}#hubAnnouncementComposer button:disabled{opacity:.5;cursor:default}#hubAnnouncementComposer #customAnnouncementSend,#gatewayComposeAnnouncement,#chatComposeAnnouncement{background:#5865f2;color:white;border-color:#8290ff}#hubAnnouncementComposer .composer-toolbar button{min-width:42px;padding:8px}#customAnnouncementStatus{min-height:1.4em;color:#d7e0f5;font-size:13px}#customAnnouncementPreview{padding:12px;border:1px solid #65769a;border-radius:10px;margin-top:12px}.custom-announcement-body{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}.custom-announcement-body p,.custom-announcement-body div{margin:.45em 0}.custom-announcement-body ul,.custom-announcement-body ol{padding-left:1.5em;white-space:normal}.custom-announcement-body h2,.custom-announcement-body h3{margin:.5em 0}.custom-announcement-subject{overflow-wrap:anywhere}#customAnnouncementPreview .release-card{background:#202d49;color:#fff}#customAnnouncementPreview .release-card *{color:inherit}
+#customAnnouncementBody{min-height:180px;max-height:40dvh;overflow:auto;white-space:pre-wrap;outline:none}#customAnnouncementBody:focus{border-color:#9fafff}#customAnnouncementBody:empty:before{content:attr(data-placeholder);color:#a2b1d0;pointer-events:none}#customAnnouncementBody *{font-family:inherit!important}#hubAnnouncementComposer .composer-toolbar,#hubAnnouncementComposer .composer-actions{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}#hubAnnouncementComposer button,#gatewayComposeAnnouncement,#chatComposeAnnouncement{border:1px solid #7085b1;border-radius:9px;background:#293b60;color:#fff;padding:9px 13px;cursor:pointer;min-height:42px;font:700 14px system-ui!important}#hubAnnouncementComposer button:disabled{opacity:.5;cursor:default}#hubAnnouncementComposer #customAnnouncementSend,#gatewayComposeAnnouncement,#chatComposeAnnouncement{background:#5865f2;color:white;border-color:#8290ff}#hubAnnouncementComposer .composer-toolbar button{min-width:42px;padding:8px}#hubAnnouncementComposer .announcement-size-picker{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}#hubAnnouncementComposer .announcement-size-picker label{margin:0;font-size:12px}#hubAnnouncementComposer .announcement-size-picker select{background:#0d172b;color:#fff;border:1px solid #7085b1;border-radius:9px;padding:9px;min-height:42px;font:16px system-ui!important}#customAnnouncementBody font[size="1"]{font-size:10px}#customAnnouncementBody font[size="2"]{font-size:13px}#customAnnouncementBody font[size="3"]{font-size:16px}#customAnnouncementBody font[size="4"]{font-size:18px}#customAnnouncementBody font[size="5"]{font-size:24px}#customAnnouncementBody font[size="6"]{font-size:32px}#customAnnouncementBody font[size="7"]{font-size:48px}.custom-announcement-body{font-size:16px}.custom-announcement-body li{font-size:inherit!important}#customAnnouncementStatus{min-height:1.4em;color:#d7e0f5;font-size:13px}#customAnnouncementPreview{padding:12px;border:1px solid #65769a;border-radius:10px;margin-top:12px}.custom-announcement-body{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}.custom-announcement-body p,.custom-announcement-body div{margin:.45em 0}.custom-announcement-body ul,.custom-announcement-body ol{padding-left:1.5em;white-space:normal}.custom-announcement-body h2,.custom-announcement-body h3{margin:.5em 0}.custom-announcement-subject{overflow-wrap:anywhere}#customAnnouncementPreview .release-card{background:#202d49;color:#fff}#customAnnouncementPreview .release-card *{color:inherit}
   </style>
   <link rel="stylesheet" href="./hub-site-controls.css">
   <script type="module" src="./hub-site-controls.js"></script>
@@ -3210,6 +3210,16 @@ try{
     const CUSTOM_MARKER="__HUB_CUSTOM_ANNOUNCEMENT_V1__";
     const isCustomAnnouncement=r=>r?.features?.[0]===CUSTOM_MARKER;
     const latestPublishedVersion=()=>publishedReleases[0]?.version||CHAT_RELEASES[0].version;
+    const ANNOUNCEMENT_FONT_SIZES=[10,13,16,18,24,32,48];
+    const ANNOUNCEMENT_SIZE_KEYWORDS={"x-small":10,small:13,medium:16,large:18,"x-large":24,"xx-large":32,"xxx-large":48,"-webkit-xxx-large":48};
+    function safeAnnouncementFontSize(node){
+      const legacy=node.localName==="font"?node.getAttribute("size"):null;
+      if(legacy&&/^[1-7]$/.test(legacy))return ANNOUNCEMENT_FONT_SIZES[Number(legacy)-1];
+      const value=node.style?.fontSize?.trim().toLowerCase()||"";
+      if(Object.prototype.hasOwnProperty.call(ANNOUNCEMENT_SIZE_KEYWORDS,value))return ANNOUNCEMENT_SIZE_KEYWORDS[value];
+      if(/^\d+(?:\.\d+)?px$/.test(value)){const n=parseFloat(value);if(n>=10&&n<=48)return Math.round(n*10)/10;}
+      return null;
+    }
     function safeAnnouncementMarkup(raw){
       const parsed=new DOMParser().parseFromString(String(raw||"").slice(0,30000),"text/html");
       const result=document.createDocumentFragment();
@@ -3224,7 +3234,9 @@ try{
         let dest=target;
         if(tags.has(tag)){const el=document.createElement(tag==="strike"?"s":tag);target.append(el);dest=el;}
         const css=node.style;
-        if(css&&tag==="span"){
+        const fontSize=safeAnnouncementFontSize(node);
+        if(fontSize!==null){const wrap=document.createElement("span");wrap.style.fontSize=fontSize+"px";dest.append(wrap);dest=wrap;}
+        if(css&&(tag==="span"||tag==="font")){
           for(const [on,element] of [[css.fontWeight==="bold"||Number(css.fontWeight)>=600,"strong"],[css.fontStyle==="italic","em"],[(css.textDecorationLine||"").includes("underline")||(css.textDecoration||"").includes("underline"),"u"],[(css.textDecorationLine||"").includes("line-through")||(css.textDecoration||"").includes("line-through"),"s"]]){
             if(on){const wrap=document.createElement(element);dest.append(wrap);dest=wrap;}
           }
@@ -3666,10 +3678,10 @@ try{
     }
     const customComposer=document.createElement("div");
     customComposer.id="hubAnnouncementComposer";customComposer.hidden=true;customComposer.setAttribute("role","dialog");customComposer.setAttribute("aria-modal","true");customComposer.setAttribute("aria-labelledby","customAnnouncementHeading");
-    customComposer.innerHTML='<section class="composer-window"><div class="composer-header"><h2 id="customAnnouncementHeading">New announcement</h2><button id="customAnnouncementClose" type="button" aria-label="Close composer">✕</button></div><div class="composer-recipients">To: <strong>Everyone in Community Hub</strong></div><label for="customAnnouncementSubject">Subject</label><input id="customAnnouncementSubject" maxlength="150" autocomplete="off" placeholder="Announcement title"><label id="customBodyLabel">Message</label><div class="composer-toolbar" role="group" aria-label="Text formatting"><button type="button" data-ann-format="bold" aria-label="Bold"><b>B</b></button><button type="button" data-ann-format="italic" aria-label="Italic"><i>I</i></button><button type="button" data-ann-format="underline" aria-label="Underline"><u>U</u></button><button type="button" data-ann-format="strikeThrough" aria-label="Strikethrough"><s>S</s></button><button type="button" data-ann-format="insertUnorderedList">• List</button><button type="button" data-ann-format="insertOrderedList">1. List</button><button type="button" data-ann-format="heading">Heading</button><button type="button" data-ann-format="removeFormat">Clear style</button></div><div id="customAnnouncementBody" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="customBodyLabel" data-placeholder="Write your announcement…"></div><div class="composer-actions"><button id="customAnnouncementSend" type="button">Send announcement</button><button id="customAnnouncementPreviewButton" type="button">Preview</button><button id="customAnnouncementDiscard" type="button">Discard</button></div><div id="customAnnouncementPreview" hidden></div><p id="customAnnouncementStatus" role="status"></p></section>';
+    customComposer.innerHTML='<section class="composer-window"><div class="composer-header"><h2 id="customAnnouncementHeading">New announcement</h2><button id="customAnnouncementClose" type="button" aria-label="Close composer">✕</button></div><div class="composer-recipients">To: <strong>Everyone in Community Hub</strong></div><label for="customAnnouncementSubject">Subject</label><input id="customAnnouncementSubject" maxlength="150" autocomplete="off" placeholder="Announcement title"><label id="customBodyLabel">Message</label><div class="composer-toolbar" role="group" aria-label="Text formatting"><button type="button" data-ann-format="bold" aria-label="Bold"><b>B</b></button><button type="button" data-ann-format="italic" aria-label="Italic"><i>I</i></button><button type="button" data-ann-format="underline" aria-label="Underline"><u>U</u></button><button type="button" data-ann-format="strikeThrough" aria-label="Strikethrough"><s>S</s></button><button type="button" data-ann-format="insertUnorderedList">• List</button><button type="button" data-ann-format="insertOrderedList">1. List</button><span class="announcement-size-picker"><label for="customAnnouncementSize">Text size</label><select id="customAnnouncementSize" aria-label="Text size"><option value="1">10 px</option><option value="2">13 px</option><option value="3" selected>16 px</option><option value="4">18 px</option><option value="5">24 px</option><option value="6">32 px</option><option value="7">48 px</option></select><button type="button" id="customAnnouncementApplySize">Apply size</button></span><button type="button" data-ann-format="removeFormat">Clear style</button></div><div id="customAnnouncementBody" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="customBodyLabel" data-placeholder="Write your announcement…"></div><div class="composer-actions"><button id="customAnnouncementSend" type="button">Send announcement</button><button id="customAnnouncementPreviewButton" type="button">Preview</button><button id="customAnnouncementDiscard" type="button">Discard</button></div><div id="customAnnouncementPreview" hidden></div><p id="customAnnouncementStatus" role="status"></p></section>';
     document.body.append(customComposer);
     const customBody=$("customAnnouncementBody"),customSubject=$("customAnnouncementSubject"),customStatus=$("customAnnouncementStatus");
-    let composerUid=null,composerFocus=null,composerRange=null,composerBusy=false;
+    let composerUid=null,composerFocus=null,composerRange=null,composerBusy=false,sizeRange=null;
     function composerAllowed(){return !!user&&isAdmin&&!window.HubUserAccess?.isBlocked?.()&&window.HubAdminPin?.isUnlocked(user.uid,"custom-announcements")&&composerUid===user.uid;}
     function refreshCustomComposerAccess(){
       const allowed=!!user&&isAdmin&&!window.HubUserAccess?.isBlocked?.();
@@ -3678,7 +3690,7 @@ try{
     }
     function closeCustomComposer(){
       if(customComposer.hidden)return;
-      customComposer.hidden=true;composerRange=null;window.HubAdminPin?.lock("custom-announcements");composerFocus?.focus();
+      customComposer.hidden=true;composerRange=null;sizeRange=null;window.HubAdminPin?.lock("custom-announcements");composerFocus?.focus();
     }
     async function openCustomComposer(){
       if(!user||!isAdmin||window.HubUserAccess?.isBlocked?.())return;
@@ -3696,6 +3708,36 @@ try{
     document.addEventListener("selectionchange",()=>{
       if(customComposer.hidden)return;const sel=window.getSelection();if(sel?.rangeCount&&customBody.contains(sel.anchorNode)&&customBody.contains(sel.focusNode))composerRange=sel.getRangeAt(0).cloneRange();
     });
+    const announcementSize=$("customAnnouncementSize"),applyAnnouncementSize=$("customAnnouncementApplySize");
+    function captureSizeRange(){
+      const sel=window.getSelection();
+      if(document.activeElement===customBody&&sel?.rangeCount&&customBody.contains(sel.anchorNode)&&customBody.contains(sel.focusNode))sizeRange=sel.getRangeAt(0).cloneRange();
+      else if(!sizeRange&&composerRange)sizeRange=composerRange.cloneRange();
+    }
+    announcementSize.addEventListener("pointerdown",captureSizeRange);
+    announcementSize.addEventListener("focus",captureSizeRange);
+    applyAnnouncementSize.addEventListener("pointerdown",captureSizeRange);
+    applyAnnouncementSize.addEventListener("mousedown",e=>e.preventDefault());
+    customBody.addEventListener("pointerdown",()=>{sizeRange=null;});
+    customBody.addEventListener("input",()=>{sizeRange=null;$("customAnnouncementPreview").hidden=true;});
+    applyAnnouncementSize.addEventListener("click",()=>{
+      if(!composerAllowed())return;
+      const saved=(sizeRange||composerRange)?.cloneRange();
+      customBody.focus();const sel=window.getSelection();if(!sel)return;
+      const range=saved&&customBody.contains(saved.commonAncestorContainer)?saved:document.createRange();
+      if(range!==saved){range.selectNodeContents(customBody);range.collapse(false);}
+      sel.removeAllRanges();sel.addRange(range);
+      const value=announcementSize.value;
+      if(!/^[1-7]$/.test(value))return;
+      try{
+        document.execCommand("styleWithCSS",false,false);
+        if(!document.execCommand("fontSize",false,value))throw Error("Formatting is unavailable");
+        customStatus.textContent="Text size set to "+ANNOUNCEMENT_FONT_SIZES[Number(value)-1]+" px.";
+        $("customAnnouncementPreview").hidden=true;
+      }catch{customStatus.textContent="Text size could not be applied in this browser. Try selecting the words again.";}
+      if(sel.rangeCount&&customBody.contains(sel.getRangeAt(0).commonAncestorContainer))composerRange=sel.getRangeAt(0).cloneRange();
+      sizeRange=null;
+    });
     for(const button of customComposer.querySelectorAll("[data-ann-format]")){
       button.addEventListener("mousedown",e=>e.preventDefault());
       button.addEventListener("click",()=>{
@@ -3704,7 +3746,7 @@ try{
         if(saved&&customBody.contains(saved.commonAncestorContainer)){sel.removeAllRanges();sel.addRange(saved);}
         else{const range=document.createRange();range.selectNodeContents(customBody);range.collapse(false);sel.removeAllRanges();sel.addRange(range);}
         const command=button.dataset.annFormat;
-        try{document.execCommand(command==="heading"?"formatBlock":command,false,command==="heading"?"h3":null);}catch{customStatus.textContent="Formatting is unavailable in this browser.";}
+        try{document.execCommand(command,false,null);$("customAnnouncementPreview").hidden=true;}catch{customStatus.textContent="Formatting is unavailable in this browser.";}
         if(sel.rangeCount)composerRange=sel.getRangeAt(0).cloneRange();
       });
     }
@@ -3719,7 +3761,7 @@ try{
       const chunks=[];let part="";for(const char of html){if(part.length+char.length>3500){chunks.push(part);part="";}part+=char;}if(part)chunks.push(part);
       return [CUSTOM_MARKER,subject,...chunks];
     }
-    function clearCustomDraft(){customSubject.value="";customBody.replaceChildren();composerRange=null;$("customAnnouncementPreview").hidden=true;}
+    function clearCustomDraft(){customSubject.value="";customBody.replaceChildren();composerRange=null;sizeRange=null;announcementSize.value="3";$("customAnnouncementPreview").hidden=true;}
     $("customAnnouncementDiscard").addEventListener("click",()=>{if(composerAllowed()&&confirm("Discard this unpublished announcement?")){clearCustomDraft();customStatus.textContent="Draft discarded.";customSubject.focus();}});
     $("customAnnouncementPreviewButton").addEventListener("click",()=>{if(!composerAllowed())return;try{const features=readCustomAnnouncement(),box=$("customAnnouncementPreview");box.replaceChildren(customAnnouncementCard({features,date:"Unpublished preview"}));box.hidden=false;customStatus.textContent="Preview only. Nothing has been sent.";}catch(e){customStatus.textContent=e.message;}});
     $("customAnnouncementSend").addEventListener("click",async()=>{
