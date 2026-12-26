@@ -359,10 +359,25 @@ export default {
    }
    if(env.SAD_MESSAGES){
      try{
-       if(!await env.SAD_MESSAGES.get("oneword:channel:v1"))
-         await ensureOneWordStories(env);
-       const stories=await moderateOneWordStories(env);
-       if(stories.deleted)console.log("1 Word Stories removed",stories.deleted,"rule-breaking messages");
+       const guildIds=new Set();
+       let storyCursor;
+       do{
+         const page=await env.SAD_MESSAGES.list({prefix:"oneword:channel:v1",limit:1000,...(storyCursor?{cursor:storyCursor}:{})});
+         for(const item of page.keys){
+           const suffix=item.name.slice("oneword:channel:v1".length).replace(/^:/,"");
+           const guildId=suffix||String(env.DISCORD_GUILD_ID||"");
+           if(/^\d{15,22}$/.test(guildId))guildIds.add(guildId);
+         }
+         storyCursor=page.list_complete?null:page.cursor;
+       }while(storyCursor);
+       if(env.DISCORD_GUILD_ID&&!guildIds.has(String(env.DISCORD_GUILD_ID))){
+         await ensureOneWordStories(env,env.DISCORD_GUILD_ID);
+         guildIds.add(String(env.DISCORD_GUILD_ID));
+       }
+       for(const guildId of guildIds){
+         const stories=await moderateOneWordStories(env,guildId);
+         if(stories.deleted)console.log("1 Word Stories removed",guildId,stories.deleted,"rule-breaking messages");
+       }
      }catch(err){console.error("1 Word Stories moderation",err);}
    }
    if(!env.SAD_MESSAGES)return;
