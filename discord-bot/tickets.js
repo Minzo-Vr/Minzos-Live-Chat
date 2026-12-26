@@ -26,7 +26,7 @@ async function ensureTicketChannel(env,guild,kind,type){
  await env.SAD_MESSAGES.put(channelMapKey(guild),JSON.stringify(map));
  return channel.id;
 }
-const ticketKey=(kind,userId)=>"support-ticket:v1:"+kind+":"+userId;
+const ticketKey=(guild,kind,userId)=>"support-ticket:v1:"+guild+":"+kind+":"+userId;
 const now=()=>Date.now();
 const titleName=s=>String(s||"member").replace(/[^a-zA-Z0-9_-]/g,"-").replace(/-+/g,"-").slice(0,28)||"member";
 const safeErr=e=>String(e?.message||e||"Unknown error").slice(0,500);
@@ -74,30 +74,30 @@ export async function ensureTicketPanels(env,guild=env.DISCORD_GUILD_ID){
    let existing=await env.SAD_MESSAGES.get(panelKey(guild,kind),"json");
    if(existing?.messageId&&ID.test(String(existing.messageId))){
     try{
-     await api(env,"GET","/channels/"+type.channel+"/messages/"+existing.messageId);
-     result.ready.push({kind,channel:type.channel,messageId:existing.messageId,existing:true});continue;
+     await api(env,"GET","/channels/"+channelId+"/messages/"+existing.messageId);
+     result.ready.push({kind,channel:channelId,messageId:existing.messageId,existing:true});continue;
     }catch(e){
      if(!String(e.message).includes("HTTP 404"))throw e;
     }
    }
    // If KV storage was cleared, recover an existing bot-owned panel from recent history.
    // Avoid duplicating a panel after a successful post but failed KV write.
-   const recent=await api(env,"GET","/channels/"+type.channel+"/messages?limit=75");
+   const recent=await api(env,"GET","/channels/"+channelId+"/messages?limit=75");
    const found=Array.isArray(recent)?recent.find(m=>
      m.author?.bot===true&&Array.isArray(m.components)&&
      m.components.some(row=>row.components?.some(button=>button.custom_id==="ticket:open:"+kind))
    ):null;
    if(found){
-    await env.SAD_MESSAGES.put(panelKey(guild,kind),JSON.stringify({messageId:found.id,channelId:type.channel}));
-    result.ready.push({kind,channel:type.channel,messageId:found.id,existing:true});continue;
+    await env.SAD_MESSAGES.put(panelKey(guild,kind),JSON.stringify({messageId:found.id,channelId:channelId}));
+    result.ready.push({kind,channel:channelId,messageId:found.id,existing:true});continue;
    }
-   const posted=await api(env,"POST","/channels/"+type.channel+"/messages",panel(kind));
+   const posted=await api(env,"POST","/channels/"+channelId+"/messages",panel(kind));
    if(!ID.test(String(posted?.id)))throw Error("Discord did not confirm the panel message.");
-   await env.SAD_MESSAGES.put(panelKey(kind),JSON.stringify({messageId:posted.id,channelId:type.channel}));
-   result.ready.push({kind,channel:type.channel,messageId:posted.id,existing:false});
+   await env.SAD_MESSAGES.put(panelKey(guild,kind),JSON.stringify({messageId:posted.id,channelId}));
+   result.ready.push({kind,channel:channelId,messageId:posted.id,existing:false});
   }catch(err){
    console.error("Ticket panel setup failed",kind,safeErr(err));
-   result.failed.push({kind,channel:type.channel,error:safeErr(err)});
+   result.failed.push({kind,channel:channelId,error:safeErr(err)});
   }
  }
  return result;
@@ -135,13 +135,13 @@ async function openTicket(data,env,kind){
  const channelId=(await getTicketChannels(env,guild))[kind];
  if(!ID.test(String(channelId||"")))throw Error("Ticket channels are not configured here. Ask an administrator to run /setup_tickets.");
  if(!ID.test(userId))throw Error("Could not verify the ticket creator.");
- if(String(data.channel_id)!==type.channel)throw Error("Use the ticket button in <#"+type.channel+">.");
- const key=ticketKey(kind,userId);
+ if(String(data.channel_id)!==channelId)throw Error("Use the ticket button in <#"+channelId+">.");
+ const key=ticketKey(guild,kind,userId);
  const record=await env.SAD_MESSAGES.get(key,"json");
  if(record?.status==="open"&&ID.test(String(record.threadId))){
   try{
    const thread=await api(env,"GET","/channels/"+record.threadId);
-   if(thread.type===12&&String(thread.parent_id)===type.channel&&
+   if(thread.type===12&&String(thread.parent_id)===channelId&&
       !thread.thread_metadata?.locked){
     if(thread.thread_metadata?.archived)
      await api(env,"PATCH","/channels/"+thread.id,{archived:false});
@@ -155,18 +155,18 @@ async function openTicket(data,env,kind){
   }
  }
  // A brief cooldown limits repeated closed/open ticket spam per account.
- const cooldown=Number(await env.SAD_MESSAGES.get("support-ticket-cooldown:"+userId)||0);
+ const cooldown=Number(await env.SAD_MESSAGES.get("support-ticket-cooldown:"+guild+":"+userId)||0);
  if(cooldown>now())return "Please wait "+Math.ceil((cooldown-now())/1000)+" seconds before opening another ticket.";
  // Confirm that a private thread is supported in the selected parent channel.
- const parent=await api(env,"GET","/channels/"+type.channel);
+ const parent=await api(env,"GET","/channels/"+channelId);
  if(parent.type!==0||String(parent.guild_id)!==String(data.guild_id))
   throw Error("This channel cannot hold private tickets. An administrator must use a normal text channel.");
  const author=titleName(data.member?.nick||data.member?.user?.global_name||data.member?.user?.username||userId);
- const thread=await api(env,"POST","/channels/"+type.channel+"/threads",{
+ const thread=await api(env,"POST","/channels/"+channelId+"/threads",{
   name:type.threadPrefix+"-"+author+"-"+userId.slice(-4),
   type:12,invitable:false,auto_archive_duration:1440
  });
- if(thread.type!==12||String(thread.parent_id)!==type.channel)
+ if(thread.type!==12||String(thread.parent_id)!==channelId)
   throw Error("Discord did not create a PRIVATE thread. No public ticket was accepted.");
  try{
   await api(env,"PUT","/channels/"+thread.id+"/thread-members/"+userId);
@@ -187,8 +187,8 @@ async function openTicket(data,env,kind){
  };
  try{
   await api(env,"POST","/channels/"+thread.id+"/messages",firstMessage);
-  await env.SAD_MESSAGES.put(key,JSON.stringify({status:"open",threadId:thread.id,parentId:type.channel,userId,kind,openedAt:now()}),{expirationTtl:2592000});
-  await env.SAD_MESSAGES.put("support-ticket-cooldown:"+userId,String(now()+60000),{expirationTtl:120});
+  await env.SAD_MESSAGES.put(key,JSON.stringify({status:"open",threadId:thread.id,parentId:channelId,userId,kind,openedAt:now()}),{expirationTtl:2592000});
+  await env.SAD_MESSAGES.put("support-ticket-cooldown:"+guild+":"+userId,String(now()+60000),{expirationTtl:120});
  }catch(err){
   // Tell the requester if the ticket was created but could not be finalized.
   console.error("Ticket initialization failed after private thread creation",safeErr(err));
@@ -197,7 +197,7 @@ async function openTicket(data,env,kind){
  return "✅ Your private **"+type.label+"** ticket is ready: "+threadUrl(data.guild_id,thread.id)+"\nYou and staff can reply directly in that thread.";
 }
 async function closeTicket(data,env,kind,ownerId){
- const userId=interactionUserId(data),key=ticketKey(kind,ownerId),guild=String(data.guild_id||"");
+ const userId=interactionUserId(data),key=ticketKey(guild,kind,ownerId),guild=String(data.guild_id||"");
  const channelId=(await getTicketChannels(env,guild))[kind];
  if(userId!==ownerId&&!staffPermission(data))
   throw Error("Only the ticket creator or server staff with Manage Threads can close this ticket.");
@@ -209,12 +209,12 @@ async function closeTicket(data,env,kind,ownerId){
   throw Error("This is not the original private ticket thread.");
  // Send closing note before archiving; preserve conversation history.
  await api(env,"POST","/channels/"+record.threadId+"/messages",{
-  content:"🔒 **Ticket closed by <@"+userId+">.** This private thread is archived; existing messages remain available to staff with access.\nTo start another conversation, use the ticket button in <#"+TICKET_TYPES[kind].channel+">.",
+  content:"🔒 **Ticket closed by <@"+userId+">.** This private thread is archived; existing messages remain available to staff with access.\nTo start another conversation, use the ticket button in <#"+channelId+">.",
   allowed_mentions:{parse:[]}
  });
  await api(env,"PATCH","/channels/"+record.threadId,{archived:true,locked:true});
  await env.SAD_MESSAGES.put(key,JSON.stringify({...record,status:"closed",closedAt:now()}),{expirationTtl:604800});
- return "✅ **"+TICKET_TYPES[kind].label+"** ticket closed and archived. You can open another from <#"+TICKET_TYPES[kind].channel+">.";
+ return "✅ **"+TICKET_TYPES[kind].label+"** ticket closed and archived. You can open another from <#"+channelId+">.";
 }
 export async function completeTicketInteraction(data,env,action){
  const type=TICKET_TYPES[action.kind];
