@@ -48,3 +48,6 @@ export const commands=[
 
 // User-install and guild-install public commands. Do not also register them at guild scope.
 export const PUBLIC_COMMAND_NAMES=["speak","stop","ping","ask","sad","help","latest","updates","status"];
+
+// Commands that are safe to expose in every server installation.
+export const MULTI_SERVER_COMMAND_NAMES=["loggings","status-sharing","setup_tickets","setup_one_word_stories","youtube","percentage","announce"];
