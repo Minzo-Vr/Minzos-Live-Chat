@@ -35,7 +35,7 @@ async function listPublicApps(){
  return publicAppsCache.paths;
 }
 function isSupportAdmin(data,env){
- return data.guild_id===env.DISCORD_GUILD_ID&&(BigInt(data.member?.permissions||"0")&8n)!==0n;
+ return /^\\d{15,22}$/.test(String(data.guild_id||""))&&(BigInt(data.member?.permissions||"0")&8n)!==0n;
 }
 async function cloudflareSupport(question,category,env){
  if(!env.AI)throw Error("Workers AI binding missing");
@@ -401,7 +401,7 @@ export default {
  if(data.type===3){
    const ticket=ticketAction(data.data?.custom_id);
    if(!ticket)return reply("Unsupported button.",true);
-   if(String(data.guild_id)!==String(env.DISCORD_GUILD_ID))return reply("Tickets only work in the configured server.",true);
+   if(!/^\\d{15,22}$/.test(String(data.guild_id||"")))return reply("Tickets must be used inside a Discord server.",true);
    ctx.waitUntil(completeTicketInteraction(data,env,ticket));
    return json({type:5,data:{flags:64}});
  }
@@ -412,7 +412,7 @@ export default {
   return json({type:5,data:{flags:64}});
  }
  if(name==="speak"||name==="stop"){
-  if(!data.guild_id||String(data.guild_id)!==String(env.DISCORD_GUILD_ID))return reply("Voice commands only work in the configured server.",true);
+  if(!data.guild_id||String(data.guild_id)!==String(env.DISCORD_GUILD_ID))return reply("Voice commands are currently configured for the original server only.",true);
   ctx.waitUntil(finishVoiceBridge(data,env,name));
   return json({type:5,data:{flags:64}});
  }
@@ -427,7 +427,7 @@ export default {
  }
 
  if(name==="percentage"){
-  if(!isSupportAdmin(data,env))return reply("Only administrators in the configured server can use /percentage.",true);
+  if(!isSupportAdmin(data,env))return reply("Only Discord administrators in this server can use /percentage.",true);
   if(!env.SAD_MESSAGES)return reply("Percentage storage is not configured. Ask the bot owner to bind SAD_MESSAGES KV.",true);
   const options=Object.fromEntries((data.data?.options||[]).map(option=>[option.name,option.value]));
   const userId=String(options.user||"");
@@ -446,7 +446,7 @@ export default {
   }
  }
  if(name==="youtube"){
-   if(!isSupportAdmin(data,env))return reply("Only administrators in the configured server can use /youtube.",true);
+   if(!isSupportAdmin(data,env))return reply("Only Discord administrators in this server can use /youtube.",true);
    const channelId=String(data.data?.options?.find(option=>option.name==="channel")?.value||"");
    if(!/^\d{15,22}$/.test(channelId))return reply("Choose a Discord text channel.",true);
    return json({type:4,data:{content:"📺 **YouTube Auto Upload**\nChannel: <#"+channelId+">\nStart loads the public @minzo-vr archive and posts oldest to newest at about one video per second (up to 10 per minute). Continue skips videos already uploaded by this uploader and resumes with the next one. Stop leaves existing links in place. Reset deletes the video-link messages posted by this uploader in the selected channel; it never deletes your YouTube originals. Video links stay until manually deleted or reset.",flags:64,allowed_mentions:{parse:[]},components:[{type:1,components:[{type:2,style:1,label:"Start Auto Upload",custom_id:"youtube-start:"+channelId},{type:2,style:3,label:"Continue",custom_id:"youtube-continue:"+channelId},{type:2,style:2,label:"Stop Upload",custom_id:"youtube-stop:"+channelId},{type:2,style:4,label:"Reset & Delete All",custom_id:"youtube-reset:"+channelId}]}]}});
