@@ -14,7 +14,7 @@ const ID=/^\d{15,22}$/;
 const panelKey=(guild,kind)=>"ticket-panel:v1:"+guild+":"+kind;
 const channelMapKey=guild=>"ticket-channels:v1:"+guild;
 const legacyChannels={app_reports:"1568434705865375744",direct_support:"1568434138531500092",bug_support:"1568434009485348875"};
-async function getTicketChannels(env,guild){return await env.SAD_MESSAGES.get(channelMapKey(guild),"json")||{};}
+async function getTicketChannels(env,guild){const saved=await env.SAD_MESSAGES.get(channelMapKey(guild),"json")||{};return String(guild)===String(env.DISCORD_GUILD_ID)?{...legacyChannels,...saved}:saved;}
 async function ensureTicketChannel(env,guild,kind,type){
  const map=await getTicketChannels(env,guild);
  if(String(guild)===String(env.DISCORD_GUILD_ID)&&ID.test(String(legacyChannels[kind]||"")))map[kind]=legacyChannels[kind];
