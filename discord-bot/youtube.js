@@ -231,9 +231,10 @@ async function youtubeGet(path, env) {
   return body;
 }
 
-export async function processYouTubeScheduled(env, maxPosts = DEFAULT_POSTS_PER_TICK, targetGuildId = env.DISCORD_GUILD_ID) {\n  if (!env.SAD_MESSAGES || !/^\\d{15,22}$/.test(String(targetGuildId || ""))) return;\n  const guildId = String(targetGuildId);
-  const guildId = String(targetGuildId);
+export async function processYouTubeScheduled(env, maxPosts = DEFAULT_POSTS_PER_TICK, targetGuildId = env.DISCORD_GUILD_ID) {
   if (!env.SAD_MESSAGES || !/^\d{15,22}$/.test(String(targetGuildId || ""))) return;
+  const guildId = String(targetGuildId);
+  const jobKey = JOB_PREFIX + guildId;
   const resetKey = RESET_PREFIX + guildId;
   if (await env.SAD_MESSAGES.get(resetKey)) return;
   const job = await env.SAD_MESSAGES.get(jobKey, "json");
@@ -364,9 +365,10 @@ export async function processYouTubeScheduled(env, maxPosts = DEFAULT_POSTS_PER_
   }
 }
 
-export async function processYouTubeReset(env, targetGuildId = env.DISCORD_GUILD_ID) {\n  if (!env.SAD_MESSAGES || !/^\\d{15,22}$/.test(String(targetGuildId || ""))) return false;\n  const guildId = String(targetGuildId);
-  const guildId = String(targetGuildId);
+export async function processYouTubeReset(env, targetGuildId = env.DISCORD_GUILD_ID) {
   if (!env.SAD_MESSAGES || !/^\d{15,22}$/.test(String(targetGuildId || ""))) return false;
+  const guildId = String(targetGuildId);
+  const resetKey = RESET_PREFIX + guildId;
   const reset = await env.SAD_MESSAGES.get(resetKey, "json");
   if (!reset) return false;
 
