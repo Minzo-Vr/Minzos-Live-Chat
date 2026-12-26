@@ -1,6 +1,6 @@
-import {commands as existing,PUBLIC_COMMAND_NAMES as names} from "./command-definitions.mjs";
-// Register public commands for both Discord User Install and Guild Install.
-// Existing guild-only admin commands are left untouched.
+import {commands as existing,PUBLIC_COMMAND_NAMES as names,MULTI_SERVER_COMMAND_NAMES as multiServerNames} from "./command-definitions.mjs";
+// Register public commands plus approved multi-server admin commands globally.
+// Main-server-only application and Community Chat role commands remain guild-scoped.
 // Run: DISCORD_BOT_TOKEN=... DISCORD_APPLICATION_ID=... DISCORD_GUILD_ID=... node discord-bot/register-global-commands.mjs
 const {DISCORD_BOT_TOKEN:token,DISCORD_APPLICATION_ID:app}=process.env;
 if(!token||!app)throw Error("Set DISCORD_BOT_TOKEN and DISCORD_APPLICATION_ID");
@@ -30,14 +30,16 @@ for(const command of retired.filter(x=>["openpack","collection"].includes(x.name
   console.log("Removed old Community Chat global /"+command.name);
 }
 
-for(const name of names){
+for(const name of [...names,...multiServerNames]){
   const source=existing.find(command=>command.name===name);
   if(!source)throw Error("Missing command definition for /"+name+".");
+  const isMultiServerAdmin=multiServerNames.includes(name)&&name!=="status-sharing";
   const command={
     type:1,name:source.name,description:source.description,
     ...(source.options?.length?{options:source.options}:{}),
-    integration_types:[0,1],
-    contexts:[0,1,2]
+    ...(isMultiServerAdmin?{default_member_permissions:"8"}:{}),
+    integration_types:isMultiServerAdmin||name==="status-sharing"?[0]:[0,1],
+    contexts:isMultiServerAdmin||name==="status-sharing"?[0]:[0,1,2]
   };
   if(name==="speak"||name==="stop"){command.integration_types=[0];command.contexts=[0];}
   if(name==="ask"){
@@ -66,6 +68,6 @@ for(const name of names){
   }
   // POST is an upsert by command name; unlike PUT it does not erase unrelated global commands.
   await api(base+"/commands",{method:"POST",body:JSON.stringify(command)});
-  console.log("Registered global /"+name+" for user and server installs");
+  console.log("Registered global /"+name+(isMultiServerAdmin?" for server administrators": " for supported installs"));
 }
-console.log("Finished. Guild-only admin commands were not modified.");
+console.log("Finished. Main-server-only applications and Community Chat role assignment remain guild-scoped.");
