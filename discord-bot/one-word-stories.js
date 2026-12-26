@@ -5,6 +5,8 @@ import {ONE_WORD_STORIES_CHANNEL_NAME,isStoryMessageValid,storyInstructions} fro
 // that separate listener is offline. It only touches the dedicated channel.
 const BASE="https://discord.com/api/v10",SNOWFLAKE=/^\d{15,22}$/;
 const CHANNEL_KEY="oneword:channel:v1",STATE_KEY="oneword:state:v1";
+const channelKey=(env,guild)=>String(guild)===String(env.DISCORD_GUILD_ID)?CHANNEL_KEY:CHANNEL_KEY+":"+guild;
+const stateKey=(env,guild)=>String(guild)===String(env.DISCORD_GUILD_ID)?STATE_KEY:STATE_KEY+":"+guild;
 
 const REJECT_PREFIX="oneword:rejected:v1:";
 const REJECT_DISPLAY_MS=5000;
@@ -77,30 +79,31 @@ async function api(env,method,path,body){
  if(!response.ok)throw Error("Discord HTTP "+response.status+": "+String(result?.message||text).slice(0,180));
  return result;
 }
-function requireConfig(env){
+function requireConfig(env,guildId){
  if(!env.SAD_MESSAGES)throw Error("SAD_MESSAGES KV binding is required for one-word stories.");
- if(!SNOWFLAKE.test(String(env.DISCORD_GUILD_ID||"")))throw Error("Configure DISCORD_GUILD_ID.");
+ if(!SNOWFLAKE.test(String(guildId||"")))throw Error("A valid Discord server is required.");
 }
-async function getChannel(env,id){
+async function getChannel(env,id,guildId){
  const channel=await api(env,"GET","/channels/"+id);
- if(channel?.type!==0||String(channel.guild_id)!==String(env.DISCORD_GUILD_ID))
+ if(channel?.type!==0||String(channel.guild_id)!==String(guildId))
   throw Error("One-word stories must use a text channel in this Discord server.");
  return channel;
 }
 /** Finds or creates ONE #1-word-stories text channel, then posts the rules. */
-export async function ensureOneWordStories(env){
- requireConfig(env);
- let record=await env.SAD_MESSAGES.get(CHANNEL_KEY,"json");
+export async function ensureOneWordStories(env,guildId=env.DISCORD_GUILD_ID){
+ requireConfig(env,guildId);
+ const CHANNEL=channelKey(env,guildId),STATE=stateKey(env,guildId);
+ let record=await env.SAD_MESSAGES.get(CHANNEL,"json");
  let channel=null,created=false;
  if(record?.id&&SNOWFLAKE.test(record.id)){
-  try{channel=await getChannel(env,record.id);}
+  try{channel=await getChannel(env,record.id,guildId);}
   catch(error){
    if(!/Discord HTTP 404/.test(String(error)))throw error;
    record=null;
   }
  }
  if(!channel){
-  const guildChannels=await api(env,"GET","/guilds/"+env.DISCORD_GUILD_ID+"/channels");
+  const guildChannels=await api(env,"GET","/guilds/"+guildId+"/channels");
   if(!Array.isArray(guildChannels))throw Error("Could not read Discord server channels.");
   const matching=guildChannels.filter(x=>x.name===ONE_WORD_STORIES_CHANNEL_NAME&&x.type===0);
   if(matching.length>1)throw Error("Multiple #1-word-stories channels exist; resolve duplicates before setup.");
@@ -113,7 +116,7 @@ export async function ensureOneWordStories(env){
    });
    created=true;
   }
-  await getChannel(env,channel.id);
+  await getChannel(env,channel.id,guildId);
  }
  if(!record||record.id!==channel.id||!record.welcomeId){
   const messages=await api(env,"GET","/channels/"+channel.id+"/messages?limit=100");
@@ -126,21 +129,22 @@ export async function ensureOneWordStories(env){
   }
   if(!welcome?.id||!SNOWFLAKE.test(welcome.id))throw Error("Discord did not confirm the game rules message.");
   record={id:channel.id,welcomeId:welcome.id,createdAt:new Date().toISOString()};
-  await env.SAD_MESSAGES.put(CHANNEL_KEY,JSON.stringify(record));
+  await env.SAD_MESSAGES.put(CHANNEL,JSON.stringify(record));
   // Do not retroactively delete old messages if an existing channel was reused.
-  if(!await env.SAD_MESSAGES.get(STATE_KEY)){
-   await env.SAD_MESSAGES.put(STATE_KEY,JSON.stringify({channelId:channel.id,cursor:welcome.id,lastAuthorId:null,checkedAt:Date.now()}));
+  if(!await env.SAD_MESSAGES.get(STATE)){
+   await env.SAD_MESSAGES.put(STATE,JSON.stringify({channelId:channel.id,cursor:welcome.id,lastAuthorId:null,checkedAt:Date.now()}));
   }
  }
  return {channelId:channel.id,created,welcomeId:record.welcomeId};
 }
 /** Checks all new messages in order; reacts ✅ to successes, ❌ before deletion on failures. */
-export async function moderateOneWordStories(env){
- requireConfig(env);
- const config=await env.SAD_MESSAGES.get(CHANNEL_KEY,"json");
+export async function moderateOneWordStories(env,guildId=env.DISCORD_GUILD_ID){
+ requireConfig(env,guildId);
+ const STATE=stateKey(env,guildId);
+ const config=await env.SAD_MESSAGES.get(channelKey(env,guildId),"json");
  if(!config||!SNOWFLAKE.test(String(config.id)))return {active:false};
  const pendingIds=await cleanupRejectedStories(env,config.id);
- const state=(await env.SAD_MESSAGES.get(STATE_KEY,"json"))||{
+ const state=(await env.SAD_MESSAGES.get(STATE,"json"))||{
   channelId:config.id,cursor:config.welcomeId,lastAuthorId:null
  };
  if(state.channelId!==config.id||!SNOWFLAKE.test(String(state.cursor||"")))
@@ -207,7 +211,7 @@ export async function moderateOneWordStories(env){
  if(latestAcceptedAuthor)lastAuthor=latestAcceptedAuthor;
  else if(editedRemoved)lastAuthor=null;
  if(chronological.length||editedRemoved){
-  await env.SAD_MESSAGES.put(STATE_KEY,JSON.stringify({
+  await env.SAD_MESSAGES.put(STATE,JSON.stringify({
    channelId:config.id,cursor:lastScanned,lastAuthorId:lastAuthor,checkedAt:Date.now()
   }));
  }
@@ -223,7 +227,7 @@ async function reportToOriginal(data,env,message){
 }
 export async function finishOneWordSetup(data,env){
  try{
-  const r=await ensureOneWordStories(env);
+  const r=await ensureOneWordStories(env,data.guild_id);
   await reportToOriginal(data,env,(r.created?"✅ Created":"✅ Found")+" <#"+r.channelId+
    "> with the one-word story rules.\nThe bot deletes multiword/hyphen tricks and consecutive turns. The Gateway listener enforces them immediately; Cloudflare checks every minute as backup.");
  }catch(e){
