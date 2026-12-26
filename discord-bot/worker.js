@@ -35,7 +35,7 @@ async function listPublicApps(){
  return publicAppsCache.paths;
 }
 function isSupportAdmin(data,env){
- return /^\\d{15,22}$/.test(String(data.guild_id||""))&&(BigInt(data.member?.permissions||"0")&8n)!==0n;
+ return /^\d{15,22}$/.test(String(data.guild_id||""))&&(BigInt(data.member?.permissions||"0")&8n)!==0n;
 }
 async function cloudflareSupport(question,category,env){
  if(!env.AI)throw Error("Workers AI binding missing");
@@ -389,7 +389,7 @@ export default {
        const jobs=await env.SAD_MESSAGES.list({prefix:"youtube:job:",limit:1000,...(jobCursor?{cursor:jobCursor}:{})});
        for(const item of jobs.keys){
          const guildId=item.name.slice("youtube:job:".length);
-         if(/^\\d{15,22}$/.test(guildId))guildIds.add(guildId);
+         if(/^\d{15,22}$/.test(guildId))guildIds.add(guildId);
        }
        jobCursor=jobs.list_complete?null:jobs.cursor;
      }while(jobCursor);
