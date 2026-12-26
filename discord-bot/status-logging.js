@@ -1,5 +1,5 @@
 // Opt-in custom status sharing. Never log online/offline or hidden/absent statuses.
-const API="https://discord.com/api/v10", KEY="status-log:settings", ID=/^\d{15,22}$/;
+const API="https://discord.com/api/v10", KEY_PREFIX="status-log:settings:", ID=/^\d{15,22}$/;
 const VIEW=1024n, DAY=86400000;
 const response=(obj,status=200)=>Response.json(obj,{status,headers:{"Cache-Control":"no-store"}});
 const privateReply=content=>response({type:4,data:{content,flags:64,allowed_mentions:{parse:[]}}});
@@ -29,7 +29,7 @@ async function privateChannel(env,id,guildId){
  for(const o of allowed){
   if(o.type===0){
    const role=roles.find(r=>r.id===o.id);
-   if(role&&role.id!==env.DISCORD_GUILD_ID&&((BigInt(role.permissions||"0")&8n)!==0n||(role.managed&&role.tags?.bot_id===me.id)))continue;
+   if(role&&role.id!==guildId&&((BigInt(role.permissions||"0")&8n)!==0n||(role.managed&&role.tags?.bot_id===me.id)))continue;
    return {ok:false,reason:"A non-administrator role has View Channel allowed: "+(role?.name||o.id)+". Remove that allowance."};
   }
   return {ok:false,reason:"An individual member other than Live Chatter has View Channel allowed. Remove that allowance; administrators already have access."};
@@ -53,8 +53,8 @@ async function createPrivateChannel(env,guildId){
 }
 async function statusLogCommand(data,env,name){
  const user=data.member?.user?.id;
- if(!env.DISCORD_GUILD_ID||data.guild_id!==env.DISCORD_GUILD_ID||!ID.test(user||""))
-  return privateReply("This command is only available in the configured server.");
+ const guild=String(data.guild_id||"");
+ if(!ID.test(guild)||!ID.test(user||""))return privateReply("Use this command inside a Discord server.");
  if(!env.SAD_MESSAGES)return privateReply("Status sharing storage is not configured.");
  const opts=Object.fromEntries((data.data?.options||[]).map(o=>[o.name,o.value]));
  if(name==="status-sharing"){
@@ -63,7 +63,7 @@ async function statusLogCommand(data,env,name){
    return privateReply("Status sharing is off. Previously shared entries expire after 24 hours; no further changes will be logged once the setting propagates.");
   }
   if(opts.action==="on"){
-   await env.SAD_MESSAGES.put(consentKey(user),String(Date.now()));
+   await env.SAD_MESSAGES.put(consentKey(guild,user),String(Date.now()));
    return privateReply("Status sharing is on. When logging is enabled, visible changes to your custom status may be posted to a private administrator channel for up to 24 hours. Use /status-sharing action:off to stop.");
   }
   return privateReply("Your status sharing is "+(await optedIn(env,guild,user)?"on":"off")+". Only visible custom status changes are shared with server administrators, for up to 24 hours.");
@@ -126,7 +126,8 @@ export async function statusLogBridge(request,env){
  if(!env.STATUS_LOG_SECRET||!equal(request.headers.get("authorization"),"Bearer "+env.STATUS_LOG_SECRET))return response({ok:false},401);
  if(!env.SAD_MESSAGES)return response({ok:false},503);
  let body;try{body=await request.json();}catch{return response({ok:false},400);}
- const guild=String(body?.guild||"");\n if(!body||!ID.test(guild)||!ID.test(body.user||""))return response({ok:false},400);
+ const guild=String(body?.guild||"");
+ if(!body||!ID.test(guild)||!ID.test(body.user||""))return response({ok:false},400);
  const cfg=await settings(env,guild);
  if(!cfg.enabled||!await optedIn(env,guild,body.user))return response({ok:true,allowed:false});
  if(body.action==="check")return response({ok:true,allowed:true});
