@@ -109,7 +109,7 @@ export async function ensureOneWordStories(env,guildId=env.DISCORD_GUILD_ID){
   if(matching.length>1)throw Error("Multiple #1-word-stories channels exist; resolve duplicates before setup.");
   channel=matching[0]||null;
   if(!channel){
-   channel=await api(env,"POST","/guilds/"+env.DISCORD_GUILD_ID+"/channels",{
+   channel=await api(env,"POST","/guilds/"+guildId+"/channels",{
     name:ONE_WORD_STORIES_CHANNEL_NAME,type:0,
     topic:"One word per message. No consecutive turns by the same user. Hyphens, underscores, links and attachments are not allowed.",
     rate_limit_per_user:0
