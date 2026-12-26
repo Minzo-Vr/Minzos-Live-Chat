@@ -366,13 +366,27 @@ export default {
      }catch(err){console.error("1 Word Stories moderation",err);}
    }
    if(!env.SAD_MESSAGES)return;
-   let youtubeResetting=false;
-   try{youtubeResetting=await processYouTubeReset(env);}catch(err){console.error("YouTube reset",err);}
-   if(!youtubeResetting){
-     let youtubeDeleted=0;
-     try{youtubeDeleted=await processYouTubeDeletions(env);}catch(err){console.error("YouTube timed deletion",err);}
-     try{await processYouTubeScheduled(env,10);}catch(err){console.error("YouTube scheduled uploader",err);}
-   }
+   // YouTube jobs are keyed by guild ID, so process each server independently.
+   try{
+     const guildIds=new Set();
+     let jobCursor;
+     do{
+       const jobs=await env.SAD_MESSAGES.list({prefix:"youtube:job:",limit:1000,...(jobCursor?{cursor:jobCursor}:{})});
+       for(const item of jobs.keys){
+         const guildId=item.name.slice("youtube:job:".length);
+         if(/^\\d{15,22}$/.test(guildId))guildIds.add(guildId);
+       }
+       jobCursor=jobs.list_complete?null:jobs.cursor;
+     }while(jobCursor);
+     for(const guildId of guildIds){
+       let resetting=false;
+       try{resetting=await processYouTubeReset(env,guildId);}catch(err){console.error("YouTube reset",guildId,err);}
+       if(!resetting){
+         try{await processYouTubeScheduled(env,10,guildId);}catch(err){console.error("YouTube scheduled uploader",guildId,err);}
+       }
+     }
+   }catch(err){console.error("YouTube multi-server scheduler",err);}
+   try{await processYouTubeDeletions(env);}catch(err){console.error("YouTube timed deletion",err);}
    let cursor;
    do{
      const page=await env.SAD_MESSAGES.list({prefix:"sad:",limit:1000,...(cursor?{cursor}:{})});
