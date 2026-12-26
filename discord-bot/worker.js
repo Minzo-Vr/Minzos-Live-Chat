@@ -586,7 +586,7 @@ export default {
    if(typeof message!=="string"||!message.trim()||message.length>1500)return reply("Please provide a message under 1500 characters.",true);
    const targetChannel=String(data.channel_id||"");
    if(!/^\d{15,22}$/.test(targetChannel))return reply("Run /announce in a server text channel.",true);
-   const sent=await fetch("https://discord.com/api/v10/channels/"+targetChannel+"/messages",{method:"POST",headers:{"Authorization":"Bot "+env.DISCORD_BOT_TOKEN,"content-type":"application/json"},body:JSON.stringify({content:"📢 **Community Chat announcement**\\n"+message,allowed_mentions:{parse:[]}})});
+   const sent=await fetch("https://discord.com/api/v10/channels/"+targetChannel+"/messages",{method:"POST",headers:{"Authorization":"Bot "+env.DISCORD_BOT_TOKEN,"content-type":"application/json"},body:JSON.stringify({content:"📢 **Community Chat announcement**\n"+message,allowed_mentions:{parse:[]}})});
    return sent.ok?reply("Announcement posted!",true):reply("Discord could not post the announcement. Check bot permissions.",true);
  }
  if(name==="latest"||name==="updates"){
