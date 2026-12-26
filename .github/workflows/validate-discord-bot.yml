@@ -1,0 +1,28 @@
+name: Validate Discord bot source
+
+on:
+  push:
+    paths:
+      - "discord-bot/**"
+      - ".github/workflows/validate-discord-bot.yml"
+  pull_request:
+    paths:
+      - "discord-bot/**"
+      - ".github/workflows/validate-discord-bot.yml"
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript and module syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          while IFS= read -r -d '' file; do
+            echo "Checking $file"
+            node --check --input-type=module < "$file"
+          done < <(find discord-bot -type f \( -name '*.js' -o -name '*.mjs' \) -print0)
