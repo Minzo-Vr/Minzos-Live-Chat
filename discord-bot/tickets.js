@@ -13,6 +13,7 @@ const DISCORD="https://discord.com/api/v10";
 const ID=/^\d{15,22}$/;
 const panelKey=(guild,kind)=>"ticket-panel:v1:"+guild+":"+kind;
 const channelMapKey=guild=>"ticket-channels:v1:"+guild;
+const legacyChannels={app_reports:"1568434705865375744",direct_support:"1568434138531500092",bug_support:"1568434009485348875"};
 async function getTicketChannels(env,guild){return await env.SAD_MESSAGES.get(channelMapKey(guild),"json")||{};}
 async function ensureTicketChannel(env,guild,kind,type){
  const map=await getTicketChannels(env,guild);
@@ -20,8 +21,8 @@ async function ensureTicketChannel(env,guild,kind,type){
   try{const existing=await api(env,"GET","/channels/"+map[kind]);if(existing.type===0&&String(existing.guild_id)===String(guild))return existing.id;}catch{}
  }
  const channels=await api(env,"GET","/guilds/"+guild+"/channels");
- const found=channels.find(x=>x.type===0&&x.name===channelIdName);
- const channel=found||await api(env,"POST","/guilds/"+guild+"/channels",{name:channelIdName,type:0,topic:"Private support ticket panel for "+type.label+"."});
+ const found=channels.find(x=>x.type===0&&x.name===type.channelName);
+ const channel=found||await api(env,"POST","/guilds/"+guild+"/channels",{name:type.channelName,type:0,topic:"Private support ticket panel for "+type.label+"."});
  map[kind]=channel.id;
  await env.SAD_MESSAGES.put(channelMapKey(guild),JSON.stringify(map));
  return channel.id;
@@ -67,8 +68,9 @@ export async function ensureTicketPanels(env,guild=env.DISCORD_GUILD_ID){
  ready(env,guild);
  const result={ready:[],failed:[]};
  for(const [kind,type] of Object.entries(TICKET_TYPES)){
+  let channelId="";
   try{
-   const channelId=await ensureTicketChannel(env,guild,kind,type);
+   channelId=await ensureTicketChannel(env,guild,kind,type);
    const channel=await api(env,"GET","/channels/"+channelId);
    if(channel.type!==0||String(channel.guild_id)!==String(guild))throw Error("This must be a text channel in this server.");
    let existing=await env.SAD_MESSAGES.get(panelKey(guild,kind),"json");
@@ -197,7 +199,7 @@ async function openTicket(data,env,kind){
  return "✅ Your private **"+type.label+"** ticket is ready: "+threadUrl(data.guild_id,thread.id)+"\nYou and staff can reply directly in that thread.";
 }
 async function closeTicket(data,env,kind,ownerId){
- const userId=interactionUserId(data),key=ticketKey(guild,kind,ownerId),guild=String(data.guild_id||"");
+ const userId=interactionUserId(data),guild=String(data.guild_id||""),key=ticketKey(guild,kind,ownerId);
  const channelId=(await getTicketChannels(env,guild))[kind];
  if(userId!==ownerId&&!staffPermission(data))
   throw Error("Only the ticket creator or server staff with Manage Threads can close this ticket.");
