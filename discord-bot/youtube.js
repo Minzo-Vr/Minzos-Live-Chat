@@ -20,8 +20,7 @@ function ephemeral(content, components) {
   return json({type: 4, data});
 }
 function isAdmin(data, env) {
-  return String(data.guild_id || "") === String(env.DISCORD_GUILD_ID || "") &&
-    (BigInt(data.member?.permissions || "0") & 8n) !== 0n;
+  return /^\\d{15,22}$/.test(String(data.guild_id || "")) &&\n    (BigInt(data.member?.permissions || "0") & 8n) !== 0n;
 }
 function botHeaders(env) {
   return {authorization: "Bot " + env.DISCORD_BOT_TOKEN, "content-type": "application/json"};
@@ -232,9 +231,7 @@ async function youtubeGet(path, env) {
   return body;
 }
 
-export async function processYouTubeScheduled(env, maxPosts = DEFAULT_POSTS_PER_TICK) {
-  if (!env.SAD_MESSAGES || !env.DISCORD_GUILD_ID) return;
-  const guildId = String(env.DISCORD_GUILD_ID);
+export async function processYouTubeScheduled(env, maxPosts = DEFAULT_POSTS_PER_TICK, targetGuildId = env.DISCORD_GUILD_ID) {\n  if (!env.SAD_MESSAGES || !/^\\d{15,22}$/.test(String(targetGuildId || ""))) return;\n  const guildId = String(targetGuildId);
   const jobKey = JOB_PREFIX + guildId;
   const resetKey = RESET_PREFIX + guildId;
   if (await env.SAD_MESSAGES.get(resetKey)) return;
@@ -366,9 +363,7 @@ export async function processYouTubeScheduled(env, maxPosts = DEFAULT_POSTS_PER_
   }
 }
 
-export async function processYouTubeReset(env) {
-  if (!env.SAD_MESSAGES || !env.DISCORD_GUILD_ID) return false;
-  const guildId = String(env.DISCORD_GUILD_ID);
+export async function processYouTubeReset(env, targetGuildId = env.DISCORD_GUILD_ID) {\n  if (!env.SAD_MESSAGES || !/^\\d{15,22}$/.test(String(targetGuildId || ""))) return false;\n  const guildId = String(targetGuildId);
   const resetKey = RESET_PREFIX + guildId;
   const reset = await env.SAD_MESSAGES.get(resetKey, "json");
   if (!reset) return false;
