@@ -42,21 +42,23 @@ export function setupStatusLogging(client){
  }
  client.on(Events.PresenceUpdate,async(before,after)=>{
   if(!after.guild?.id||!before||after.status==="offline"||after.user?.bot)return;
+  const guild=after.guild.id;
   const user=after.userId;
-  if(!user||busy.has(user)||(last.get(user)||0)>Date.now()-10000)return;
+  const key=guild+":"+user;
+  if(!user||busy.has(key)||(last.get(key)||0)>Date.now()-10000)return;
   const current=activityText(after);
   if(!current||current===activityText(before))return;
   // Never publish absent/hidden status, online/offline changes, or initial presences.
-  busy.add(user);
+  busy.add(key);
   try{
    const check=await bridge({action:"check",guild,user});
    if(!check?.allowed)return;
    const published=await bridge({action:"publish",guild,user,text:current});
    if(!published?.ok||!published?.allowed)return;
    console.log("Opt-in status log delivered");
-   last.set(user,Date.now());
+   last.set(key,Date.now());
    if(last.size>2000)for(const [id,time] of last)if(time<Date.now()-10000)last.delete(id);
   }catch(error){console.warn("Status sharing bridge unavailable:",error?.name||"Error");}
-  finally{busy.delete(user);}
+  finally{busy.delete(key);}
  });
 }
