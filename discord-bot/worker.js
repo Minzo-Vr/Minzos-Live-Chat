@@ -384,15 +384,17 @@ export default {
    // YouTube jobs are keyed by guild ID, so process each server independently.
    try{
      const guildIds=new Set();
-     let jobCursor;
-     do{
-       const jobs=await env.SAD_MESSAGES.list({prefix:"youtube:job:",limit:1000,...(jobCursor?{cursor:jobCursor}:{})});
-       for(const item of jobs.keys){
-         const guildId=item.name.slice("youtube:job:".length);
-         if(/^\d{15,22}$/.test(guildId))guildIds.add(guildId);
-       }
-       jobCursor=jobs.list_complete?null:jobs.cursor;
-     }while(jobCursor);
+     for(const prefix of ["youtube:job:","youtube:reset:"]){
+       let cursor;
+       do{
+         const page=await env.SAD_MESSAGES.list({prefix,limit:1000,...(cursor?{cursor}:{})});
+         for(const item of page.keys){
+           const guildId=item.name.slice(prefix.length);
+           if(/^\d{15,22}$/.test(guildId))guildIds.add(guildId);
+         }
+         cursor=page.list_complete?null:page.cursor;
+       }while(cursor);
+     }
      for(const guildId of guildIds){
        let resetting=false;
        try{resetting=await processYouTubeReset(env,guildId);}catch(err){console.error("YouTube reset",guildId,err);}
