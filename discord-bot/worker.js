@@ -579,11 +579,12 @@ export default {
    return json({type:5,data:{flags:64}});
  }
  if(name==="announce"){
-   const admin=(BigInt(data.member?.permissions||"0") & 8n)!==0n;
-   if(!admin||data.guild_id!==env.DISCORD_GUILD_ID)return reply("Only server administrators can use this command.",true);
+   if(!isSupportAdmin(data,env))return reply("Only Discord administrators in this server can use this command.",true);
    const message=data.data?.options?.find(x=>x.name==="message")?.value;
    if(typeof message!=="string"||!message.trim()||message.length>1500)return reply("Please provide a message under 1500 characters.",true);
-   const sent=await fetch("https://discord.com/api/v10/channels/"+env.DISCORD_CHANNEL_ID+"/messages",{method:"POST",headers:{"Authorization":"Bot "+env.DISCORD_BOT_TOKEN,"content-type":"application/json"},body:JSON.stringify({content:"📢 **Community Chat announcement**\n"+message,allowed_mentions:{parse:[]}})});
+   const targetChannel=String(data.channel_id||"");
+   if(!/^\d{15,22}$/.test(targetChannel))return reply("Run /announce in a server text channel.",true);
+   const sent=await fetch("https://discord.com/api/v10/channels/"+targetChannel+"/messages",{method:"POST",headers:{"Authorization":"Bot "+env.DISCORD_BOT_TOKEN,"content-type":"application/json"},body:JSON.stringify({content:"📢 **Community Chat announcement**\\n"+message,allowed_mentions:{parse:[]}})});
    return sent.ok?reply("Announcement posted!",true):reply("Discord could not post the announcement. Check bot permissions.",true);
  }
  if(name==="latest"||name==="updates"){
