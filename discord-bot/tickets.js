@@ -17,6 +17,7 @@ const legacyChannels={app_reports:"1568434705865375744",direct_support:"15684341
 async function getTicketChannels(env,guild){return await env.SAD_MESSAGES.get(channelMapKey(guild),"json")||{};}
 async function ensureTicketChannel(env,guild,kind,type){
  const map=await getTicketChannels(env,guild);
+ if(String(guild)===String(env.DISCORD_GUILD_ID)&&ID.test(String(legacyChannels[kind]||"")))map[kind]=legacyChannels[kind];
  if(ID.test(String(map[kind]||""))){
   try{const existing=await api(env,"GET","/channels/"+map[kind]);if(existing.type===0&&String(existing.guild_id)===String(guild))return existing.id;}catch{}
  }
