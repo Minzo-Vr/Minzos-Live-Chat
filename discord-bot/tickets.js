@@ -5,13 +5,27 @@
  * SAD_MESSAGES is the existing Worker KV binding; ticket keys use distinct prefixes.
  */
 export const TICKET_TYPES=Object.freeze({
- app_reports:{channel:"1568434705865375744",label:"App Reports",icon:"📱",button:"Report an app issue",threadPrefix:"app-report"},
- direct_support:{channel:"1568434138531500092",label:"Direct Support",icon:"💬",button:"Contact support",threadPrefix:"support"},
- bug_support:{channel:"1568434009485348875",label:"Bug Support",icon:"🐛",button:"Report a bug",threadPrefix:"bug-report"}
+ app_reports:{channelName:"app-reports",label:"App Reports",icon:"📱",button:"Report an app issue",threadPrefix:"app-report"},
+ direct_support:{channelName:"direct-support",label:"Direct Support",icon:"💬",button:"Contact support",threadPrefix:"support"},
+ bug_support:{channelName:"bug-support",label:"Bug Support",icon:"🐛",button:"Report a bug",threadPrefix:"bug-report"}
 });
 const DISCORD="https://discord.com/api/v10";
 const ID=/^\d{15,22}$/;
-const panelKey=kind=>"ticket-panel:v1:"+kind;
+const panelKey=(guild,kind)=>"ticket-panel:v1:"+guild+":"+kind;
+const channelMapKey=guild=>"ticket-channels:v1:"+guild;
+async function getTicketChannels(env,guild){return await env.SAD_MESSAGES.get(channelMapKey(guild),"json")||{};}
+async function ensureTicketChannel(env,guild,kind,type){
+ const map=await getTicketChannels(env,guild);
+ if(ID.test(String(map[kind]||""))){
+  try{const existing=await api(env,"GET","/channels/"+map[kind]);if(existing.type===0&&String(existing.guild_id)===String(guild))return existing.id;}catch{}
+ }
+ const channels=await api(env,"GET","/guilds/"+guild+"/channels");
+ const found=channels.find(x=>x.type===0&&x.name===channelIdName);
+ const channel=found||await api(env,"POST","/guilds/"+guild+"/channels",{name:channelIdName,type:0,topic:"Private support ticket panel for "+type.label+"."});
+ map[kind]=channel.id;
+ await env.SAD_MESSAGES.put(channelMapKey(guild),JSON.stringify(map));
+ return channel.id;
+}
 const ticketKey=(kind,userId)=>"support-ticket:v1:"+kind+":"+userId;
 const now=()=>Date.now();
 const titleName=s=>String(s||"member").replace(/[^a-zA-Z0-9_-]/g,"-").replace(/-+/g,"-").slice(0,28)||"member";
@@ -31,8 +45,8 @@ async function api(env,method,path,body){
  }
  return result;
 }
-function ready(env){
- if(!env.DISCORD_GUILD_ID||!ID.test(String(env.DISCORD_GUILD_ID)))throw Error("Configure the Discord guild ID first.");
+function ready(env,guild){
+ if(!ID.test(String(guild||"")))throw Error("Run this command inside a Discord server.");
  if(!env.SAD_MESSAGES)throw Error("Ticket state needs the existing SAD_MESSAGES KV binding.");
  if(!env.DISCORD_BOT_TOKEN)throw Error("Bot token missing.");
 }
@@ -49,15 +63,15 @@ function panel(kind){
  * Check the stored message via Discord; never post duplicates if it still exists.
  * Refuse forums and announcements because they can't host PRIVATE threads.
  */
-export async function ensureTicketPanels(env){
- ready(env);
+export async function ensureTicketPanels(env,guild=env.DISCORD_GUILD_ID){
+ ready(env,guild);
  const result={ready:[],failed:[]};
  for(const [kind,type] of Object.entries(TICKET_TYPES)){
   try{
-   const channel=await api(env,"GET","/channels/"+type.channel);
-   if(channel.type!==0||String(channel.guild_id)!==String(env.DISCORD_GUILD_ID))
-    throw Error("This must be a text channel in the configured server (Discord channel type "+channel.type+").");
-   let existing=await env.SAD_MESSAGES.get(panelKey(kind),"json");
+   const channelId=await ensureTicketChannel(env,guild,kind,type);
+   const channel=await api(env,"GET","/channels/"+channelId);
+   if(channel.type!==0||String(channel.guild_id)!==String(guild))throw Error("This must be a text channel in this server.");
+   let existing=await env.SAD_MESSAGES.get(panelKey(guild,kind),"json");
    if(existing?.messageId&&ID.test(String(existing.messageId))){
     try{
      await api(env,"GET","/channels/"+type.channel+"/messages/"+existing.messageId);
@@ -74,7 +88,7 @@ export async function ensureTicketPanels(env){
      m.components.some(row=>row.components?.some(button=>button.custom_id==="ticket:open:"+kind))
    ):null;
    if(found){
-    await env.SAD_MESSAGES.put(panelKey(kind),JSON.stringify({messageId:found.id,channelId:type.channel}));
+    await env.SAD_MESSAGES.put(panelKey(guild,kind),JSON.stringify({messageId:found.id,channelId:type.channel}));
     result.ready.push({kind,channel:type.channel,messageId:found.id,existing:true});continue;
    }
    const posted=await api(env,"POST","/channels/"+type.channel+"/messages",panel(kind));
@@ -117,7 +131,9 @@ async function staffInvite(threadId,env){
  return added;
 }
 async function openTicket(data,env,kind){
- const type=TICKET_TYPES[kind],userId=interactionUserId(data);
+ const type=TICKET_TYPES[kind],userId=interactionUserId(data),guild=String(data.guild_id||"");
+ const channelId=(await getTicketChannels(env,guild))[kind];
+ if(!ID.test(String(channelId||"")))throw Error("Ticket channels are not configured here. Ask an administrator to run /setup_tickets.");
  if(!ID.test(userId))throw Error("Could not verify the ticket creator.");
  if(String(data.channel_id)!==type.channel)throw Error("Use the ticket button in <#"+type.channel+">.");
  const key=ticketKey(kind,userId);
@@ -181,14 +197,15 @@ async function openTicket(data,env,kind){
  return "✅ Your private **"+type.label+"** ticket is ready: "+threadUrl(data.guild_id,thread.id)+"\nYou and staff can reply directly in that thread.";
 }
 async function closeTicket(data,env,kind,ownerId){
- const userId=interactionUserId(data),key=ticketKey(kind,ownerId);
+ const userId=interactionUserId(data),key=ticketKey(kind,ownerId),guild=String(data.guild_id||"");
+ const channelId=(await getTicketChannels(env,guild))[kind];
  if(userId!==ownerId&&!staffPermission(data))
   throw Error("Only the ticket creator or server staff with Manage Threads can close this ticket.");
  const record=await env.SAD_MESSAGES.get(key,"json");
  if(!record||record.status!=="open"||String(record.threadId)!==String(data.channel_id))
   throw Error("This ticket has already closed or isn't the active ticket.");
  const channel=await api(env,"GET","/channels/"+record.threadId);
- if(channel.type!==12||String(channel.parent_id)!==TICKET_TYPES[kind].channel)
+ if(channel.type!==12||String(channel.parent_id)!==channelId)
   throw Error("This is not the original private ticket thread.");
  // Send closing note before archiving; preserve conversation history.
  await api(env,"POST","/channels/"+record.threadId+"/messages",{
@@ -202,9 +219,7 @@ async function closeTicket(data,env,kind,ownerId){
 export async function completeTicketInteraction(data,env,action){
  const type=TICKET_TYPES[action.kind];
  try{
-  ready(env);
-  if(String(data.guild_id)!==String(env.DISCORD_GUILD_ID))
-   throw Error("Tickets are only available in the configured server.");
+  ready(env,data.guild_id);
   const message=action.action==="open"?await openTicket(data,env,action.kind):await closeTicket(data,env,action.kind,action.ownerId);
   await privateResponse(data,env,message);
  }catch(error){
@@ -214,10 +229,9 @@ export async function completeTicketInteraction(data,env,action){
 }
 export async function completeTicketSetupInteraction(data,env){
  try{
-  ready(env);
-  if(String(data.guild_id)!==String(env.DISCORD_GUILD_ID)||!staffPermission(data))
-   throw Error("Only server staff with Manage Threads may configure tickets.");
-  const summary=await ensureTicketPanels(env);
+  ready(env,data.guild_id);
+  if((BigInt(data.member?.permissions||"0")&8n)===0n)throw Error("Only Discord administrators may configure tickets.");
+  const summary=await ensureTicketPanels(env,data.guild_id);
   const lines=summary.ready.map(x=>"✅ <#"+x.channel+"> — "+(x.existing?"already installed":"ticket panel posted"));
   lines.push(...summary.failed.map(x=>"❌ <#"+x.channel+"> — "+x.error));
   await privateResponse(data,env,lines.length?lines.join("\n"):"No ticket channels configured.");
