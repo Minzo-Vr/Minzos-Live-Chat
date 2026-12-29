@@ -90,7 +90,11 @@ export async function handleYouTubeStartButton(data, env) {
     return ephemeral("A reset is still deleting the previous video posts. Start again when the reset has finished.");
   }
   const channelResponse = await fetch(DISCORD_API + "/channels/" + channelId, {headers: botHeaders(env)});
-  if (!channelResponse.ok) return ephemeral("I couldn't access that Discord channel. Check the bot's channel permissions.");
+  if (!channelResponse.ok) {
+    const discordError = await channelResponse.json().catch(() => ({}));
+    console.error("YouTube channel lookup failed", {status: channelResponse.status, code: discordError.code, message: discordError.message, channelId, guildId: data.guild_id});
+    return ephemeral("Discord channel lookup failed (HTTP " + channelResponse.status + (discordError.code ? ", code " + discordError.code : "") + "). " + String(discordError.message || "Check the bot token and its access to the selected channel.") + " Please send this exact error to the bot owner.");
+  }
   const channel = await channelResponse.json();
   if (String(channel.guild_id) !== String(data.guild_id) || channel.type !== 0) {
     return ephemeral("Choose a normal text channel in this server.");
